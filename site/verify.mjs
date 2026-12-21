@@ -12,6 +12,16 @@ export function postLink(value) {
     match && { handle: match[1], id: match[2], url: "https://x.com/" + match[1] + "/status/" + match[2] }
   );
 }
+export function launchWindow(id, minutes = 25) {
+  const start = Number(BigInt(id) >> 22n) + 1288834974657;
+  const end = start + minutes * 60000;
+  const query = `quoted_tweet_id:${id} since_time:${Math.floor(start / 1000)} until_time:${Math.floor(end / 1000) + 1}`;
+  return {
+    start: new Date(start).toISOString(),
+    end: new Date(end).toISOString(),
+    url: "https://x.com/search?q=" + encodeURIComponent(query) + "&f=live",
+  };
+}
 export function quoteBatch(value, original, existing = []) {
   const ids = new Map();
   const links = /(?:^|[\s([<>"'\x60])(?:https:\/\/)?(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{15,20})(?!\w)/gi;
@@ -21,8 +31,10 @@ export function quoteBatch(value, original, existing = []) {
   for (const quote of existing) ids.delete(quote.id);
   if (found && !ids.size) throw Error("These posts are already in the replay. Paste new quote links.");
   if (!ids.size) throw Error("Paste direct X quote links from Grok or X.");
-  const rest = [...ids.values()].slice(25);
-  return { ids: [...ids.keys()].slice(0, 25), remaining: rest.length, rest, known: found - ids.size };
+  // X search usually returns newest first. Prioritize earlier IDs before the page limit.
+  const sorted = [...ids.keys()].sort((a, b) => Number(BigInt(a) - BigInt(b)));
+  const rest = sorted.slice(25).map((id) => ids.get(id));
+  return { ids: sorted.slice(0, 25), remaining: rest.length, rest, known: found - ids.size };
 }
 export function quoteIds(value, original) {
   const batch = quoteBatch(value, original);
@@ -242,7 +254,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
       if (
         !valid(t) ||
         t.id !== id ||
-        t.quote?.id !== original ||
+        t.quote?.id !== original || t.replying_to_status || t.retweet ||
         (launch.author.id && t.author.id === launch.author.id) ||
         t.author.screen_name.toLowerCase() === root.handle.toLowerCase() ||
         when(id) < when(original)

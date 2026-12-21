@@ -266,12 +266,13 @@ test("a late lookup cannot overwrite a different launch or a detached player", a
 });
 
 const samples = JSON.parse(readFileSync(new URL("../site/samples.json", import.meta.url), "utf8"));
+const early = JSON.parse(readFileSync(new URL("../site/early.json", import.meta.url), "utf8"));
 
 test("replays show the earliest 25 distinct authors across archived and sampled quotes", () => {
   const archive = JSON.parse(readFileSync(new URL("../site/launches.json", import.meta.url), "utf8"));
   const archived = new Map(archive.map(({ launch, quotes }) => [launch.id, quotes]));
   for (const { launch, quotes } of items) {
-    const candidates = [...(archived.get(launch.id) ?? []), ...(samples[launch.id] ?? [])];
+    const candidates = [...(archived.get(launch.id) ?? []), ...(samples[launch.id] ?? []), ...(early[launch.id] ?? [])];
     const earliest = new Map();
     for (const { id, handle } of candidates) {
       const author = handle.toLowerCase();
@@ -288,12 +289,16 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
   const replays = items.filter((s) => s.quotes.length);
   assert.ok(replays.length >= 50);
   const postIds = new Set();
-  for (const [root, sample] of Object.entries(samples)) {
+  for (const [root, sample] of [...Object.entries(samples), ...Object.entries(early)]) {
     const item = replays.find((s) => s.launch.id === root);
     assert.ok(item && sample.length > 0 && sample.length <= 25);
     assert.equal(new Set(sample.map((q) => q.handle.toLowerCase())).size, sample.length);
     for (const q of sample) {
-      assert.ok(["matched", "provider"].includes(q.parentCheck));
+      if (early[root] === sample) {
+        assert.equal(q.parentCheck, "search");
+        const dt = (BigInt(q.id) >> 22n) - (BigInt(root) >> 22n);
+        assert.ok(dt >= 0n && dt <= 1500000n);
+      } else assert.ok(["matched", "provider"].includes(q.parentCheck));
       assert.ok(!postIds.has(q.id));
       postIds.add(q.id);
     }
@@ -306,7 +311,8 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
     assert.ok(!handles.includes(item.launch.handle.toLowerCase()));
     for (const q of item.quotes) {
       assert.equal(q.quotedId, item.launch.id);
-      const sample = samples[item.launch.id]?.find((row) => row.id === q.id);
+      const sample = early[item.launch.id]?.find((row) => row.id === q.id)
+        || samples[item.launch.id]?.find((row) => row.id === q.id);
       assert.equal(item.checks[q.id]?.parentCheck, sample?.parentCheck);
       if (item.avatars[q.handle])
         assert.match(item.avatars[q.handle], /^https:\/\/pbs\.twimg\.com\/profile_images\//);

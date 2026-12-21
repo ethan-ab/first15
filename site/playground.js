@@ -376,12 +376,17 @@ function breakdown(item) {
   const disclosures = disclosureCount(item);
   const matched = checks.filter((c) => c.parentCheck === "matched").length;
   const provider = checks.filter((c) => c.parentCheck === "provider").length;
+  const searched = checks.filter((c) => c.parentCheck === "search").length;
+  const earlyChecked = item.quotes.filter((q) => q.delay <= 1500 &&
+    (["matched", "search"].includes(item.checks?.[q.id]?.parentCheck) || (item.added && !item.checks?.[q.id]))).length;
   const provenance = [
+    searched && `${searched} from X search verified via FxTwitter`,
     matched && `${matched} cross-checked via FxTwitter`,
     provider && `${provider} from AnyAPI only`,
   ].filter(Boolean).join(" · ");
   const early = item.quotes.filter((q) => q.delay <= 1500).length;
   const { launch: l, quotes, slug, via, imageSource } = item;
+  const coverage = sampleCoverage(l, quotes);
   const rows = stats(item);
   const signal = rows.reduce((best, row) => (row.rank / row.count < best.rank / best.count ? row : best));
   const focus = rows.find((r) => r.label === "Quotes") || signal;
@@ -395,7 +400,7 @@ function breakdown(item) {
  <div class="feature">${launchMedia(item, video)}
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
- ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
+ ${quotes.length ? `<p class="context">${coverage.count} · ${coverage.late ? coverage.timing + ". Earlier activity unknown." : early + " in the first 25 minutes (" + earlyChecked + " verified)"}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
  <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
  <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
@@ -460,8 +465,8 @@ function route() {
         "beforeend",
         `<span>${report.quotes.length} verified${report.rejected.length ? " · " + report.rejected.length + " skipped" : ""}</span>`,
       );
-    if (item)
-      el(".meta").insertAdjacentHTML("beforeend", `<span>${report.quotes.length} sampled quotes${item.added ? " · " + item.added + " added in this tab" : ""}</span>`);
+    if (item?.added)
+      el(".meta").insertAdjacentHTML("beforeend", `<span>${item.added} added in this tab</span>`);
     const pending = drafts.get(item?.launch.id || "new");
     if (pending?.remaining && pending.original === report.launch.id && (item || report.checked)) {
       const resume = document.createElement("button");
@@ -525,6 +530,7 @@ function importPanel(startUrl = "", base = null) {
  </div>
  <a id="sampleReplay" hidden></a>
  <div id="discovery">
+ <a id="earlySearch" class="spec" ${external}>Search the first 25 minutes on X ↗</a>
  <p>${adding ? "Keep the " + base.quotes.length + " posts in this replay and add new quotes in this tab." : "Find up to 25 early quotes. Paste the prompt in Grok, then bring its answer back here."}</p>
  <button id="preview" aria-expanded="false" aria-controls="prompt">Preview prompt</button>
  <pre id="prompt" hidden></pre>
@@ -760,11 +766,13 @@ function importPanel(startUrl = "", base = null) {
     el("#commandBox").hidden = !post;
     el("#copyCmd").textContent = "Copy command";
     if (!post) return;
+    const window = launchWindow(post.id);
+    el("#earlySearch").href = window.url;
     el("#prompt").textContent =
-      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Find the earliest 25 distinct creators you can verify, prioritizing the first 25 minutes. Exclude replies, reposts, indirect quotes, and the original author. Return only the earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
+      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${window.start} to ${window.end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
     if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =
-      "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/tags/v0.2.0 first15 analyze " +
+      "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/heads/main first15 analyze " +
       post.url +
       " --out launch.html --json-out launch.json";
   }

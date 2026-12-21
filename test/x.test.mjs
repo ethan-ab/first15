@@ -22,7 +22,7 @@ function mock(...pages) {
   return { calls, token, fetchImpl };
 }
 
-test("maps expanded authors and metrics, defaults to one direct quote page", async () => {
+test("maps expanded authors and metrics with one explicit direct quote page", async () => {
   const options = mock(root, {
     includes: {
       users: [
@@ -40,7 +40,7 @@ test("maps expanded authors and metrics, defaults to one direct quote page", asy
     ],
     meta: { next_token: "more" },
   });
-  assert.deepEqual(await fetchLaunch(id, options), {
+  assert.deepEqual(await fetchLaunch(id, { ...options, quotePages: true }), {
     launch: { id, handle: "maker", name: "Maker", body: "Launch", createdAt: "2026-01-01T00:00:00.000Z" },
     quotes: [
       {
@@ -88,7 +88,7 @@ test("keeps partial pages, skips invalid and indirect rows, stops repeated curso
     },
     { includes, meta, data: [row, { ...row, id: "6" }] },
   );
-  const { quotes } = await fetchLaunch(id, { ...options, maxPages: 5 });
+  const { quotes } = await fetchLaunch(id, { ...options, quotePages: true, maxPages: 5 });
   assert.deepEqual(
     quotes.map((q) => q.id),
     ["2", "6"],
