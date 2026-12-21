@@ -627,6 +627,17 @@ dialog:has(.analysis) #close {
   font-size: 13px;
   font-weight: 600;
 }
+#sampleReplay::after {
+  content: "→";
+  color: var(--lime);
+  font-size: 16px;
+}
+.analysis:has(#verification:not([hidden])) #sampleReplay { display: none; }
+.resumeBatch { color: var(--lime); min-height: 32px; }
+@media (hover: hover) and (pointer: fine) {
+  #sampleReplay:hover { background-color: #ffffff10; }
+  .resumeBatch:hover { text-decoration: underline; }
+}
 .sectionLabel {
   margin-bottom: 8px;
 }

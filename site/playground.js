@@ -122,7 +122,7 @@ function launchLink(item, url, lookup = false) {
     ? `<button class="lookupVideo boxed" aria-live="polite">${item.video ? "Retry" : "Look up"} video via FxTwitter</button>`
     : item.video ? unavailable : "";
   return `<div class="mediaPreview">${thumbnail(item)}${action}
-    <a class="watch" href="${url}" ${external}>Open on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
+    <a class="watch" href="${url}" ${external}>${item.video || item.seconds || item.poster?.includes("_video_thumb/") ? "Watch" : "Open"} on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
 }
 function launchMedia(item, url) {
   if (!item.video) {
@@ -221,7 +221,7 @@ function card(item) {
 function updateLibrary(reset = true) {
   if (reset) page = 0;
   const term = query.trim().toLowerCase().replace(/^@/, "");
-  const results = featured.filter(
+  const results = featured.map((item) => expanded.get(item.launch.id) || item).filter(
     (s) =>
       periods[period](s) &&
       filters[filter](s) &&
@@ -347,7 +347,8 @@ function stats(item) {
   return tables
     .filter((t) => t.value(item) != null)
     .map(({ label, value, sorted }) => {
-      const index = sorted.findIndex((r) => r.item === item);
+      // Adding verified quotes creates a new replay, but the launch snapshot stays the same.
+      const index = sorted.findIndex((r) => r.item.launch.id === item.launch.id);
       const mid = (sorted.length - 2) / 2;
       const peer = (i) => sorted[i >= index ? i + 1 : i]?.rate;
       const median = (peer(Math.floor(mid)) + peer(Math.ceil(mid))) / 2;
@@ -451,6 +452,14 @@ function route() {
       );
     if (item)
       el(".meta").insertAdjacentHTML("beforeend", `<span>${report.quotes.length} sampled quotes${item.added ? " · " + item.added + " added in this tab" : ""}</span>`);
+    const pending = drafts.get(item?.launch.id || "new");
+    if (pending?.remaining && pending.original === report.launch.id && (item || report.checked)) {
+      const resume = document.createElement("button");
+      resume.className = "resumeBatch";
+      resume.textContent = "Check " + pending.remaining + " more →";
+      resume.onclick = () => importPanel(pending.url, item || null);
+      el(".meta").append(resume);
+    }
     if (autoplay && !matchMedia("(prefers-reduced-motion: reduce)").matches) el("#play").click();
   } else {
     frame();
@@ -489,6 +498,7 @@ function importPanel(startUrl = "", base = null) {
   const draftKey = base?.launch.id || "new";
   const draft = drafts.get(draftKey);
   let continuation = draft?.continuation;
+  let remainingCount = draft?.remaining;
   const adding = !!base?.quotes.length;
   active.show(`<div class="analysis">
  <h2 id="detailTitle">Analyze a launch</h2>
@@ -569,6 +579,7 @@ function importPanel(startUrl = "", base = null) {
   function rememberDraft() {
     drafts.set(draftKey, {
       url: link.value, original: selected?.id, answer: answers.value, continuation,
+      remaining: remainingCount,
       editing: !el("#sourceEditor").hidden, verifying: !el("#verification").hidden,
     });
   }
@@ -583,7 +594,7 @@ function importPanel(startUrl = "", base = null) {
     }
     if (check.disabled) return;
     try {
-      const { ids, rest } = quoteBatch(answers.value, launch.id, base?.quotes);
+      const { ids, rest } = quoteBatch(answers.value, launch.id, (base || continuation)?.quotes);
       controller = new AbortController();
       check.textContent = "Checking launch…";
       check.disabled = link.disabled = answers.disabled = edit.disabled = back.disabled = true;
@@ -605,6 +616,7 @@ function importPanel(startUrl = "", base = null) {
       if (rest.length) {
         answers.value = rest.join("\n");
         if (!adding) continuation = localReport;
+        remainingCount = rest.length;
         rememberDraft();
       } else drafts.delete(draftKey);
       const destination = adding ? "#replay/" + launch.id : "#local";
@@ -656,13 +668,13 @@ function importPanel(startUrl = "", base = null) {
     const count = el("#linkCount");
     const hint = el("#batchHint");
     hint.hidden = true;
-    check.textContent = adding ? "Verify and add →" : "Verify and replay →";
+    check.textContent = adding || continuation ? "Verify and add →" : "Verify and replay →";
     status.textContent = "";
     check.disabled = true;
     count.textContent = "Up to 25 links";
     if (answers.value.trim()) {
       try {
-        const { ids, remaining, known } = quoteBatch(answers.value, selected.id, base?.quotes);
+        const { ids, remaining, known } = quoteBatch(answers.value, selected.id, (base || continuation)?.quotes);
         const n = ids.length + remaining;
         count.textContent = n + (adding ? " new" : "") + (n === 1 ? " link" : " links");
         if (remaining) check.textContent = "Verify first 25 →";
@@ -678,7 +690,11 @@ function importPanel(startUrl = "", base = null) {
       }
     }
   }
-  answers.oninput = () => { updateLinks(); rememberDraft(); };
+  answers.oninput = () => {
+    remainingCount = 0;
+    updateLinks();
+    rememberDraft();
+  };
   function choosePost() {
     const post = postLink(link.value);
     if (!post) {
@@ -688,6 +704,7 @@ function importPanel(startUrl = "", base = null) {
     }
     if (selected?.id !== post.id) {
       continuation = undefined;
+      remainingCount = 0;
       answers.value = "";
       el("#skipGrok").textContent = "Paste quote links";
       el("#verification").hidden = true;
@@ -703,15 +720,15 @@ function importPanel(startUrl = "", base = null) {
       : "Post " + post.id;
     const sample = el("#sampleReplay");
     sample.href = "#replay/" + post.id;
-    sample.hidden = adding || !item?.quotes.length || location.hash === sample.hash;
-    if (!sample.hidden) sample.textContent = "Replay " + item.quotes.length + " sampled quotes →";
+    sample.hidden = adding || !!continuation || !item?.quotes.length || location.hash === sample.hash;
+    if (!sample.hidden) sample.textContent = "Replay " + item.quotes.length + " sampled quotes";
     updateLinks();
     el("#sourceEditor").hidden = true;
     el(".live").hidden = true;
     el("#promptBox").hidden = false;
     rememberDraft();
     dialog.scrollTop = 0;
-    (sample.hidden ? (el("#verification").hidden ? copy : answers) : sample).focus({ preventScroll: true });
+    (el("#verification").hidden ? (sample.hidden ? copy : sample) : answers).focus({ preventScroll: true });
   }
   edit.onclick = () => {
     el("#detailTitle").textContent = "Analyze a launch";
@@ -727,8 +744,7 @@ function importPanel(startUrl = "", base = null) {
     if (event.key === "Enter") choosePost();
   };
   link.value = draft?.url || startUrl;
-  link.oninput = () => {
-    rememberDraft();
+  function updateSource() {
     const post = postLink(link.value);
     el("#urlStatus").textContent = "";
     el("#commandBox").hidden = !post;
@@ -741,8 +757,9 @@ function importPanel(startUrl = "", base = null) {
       "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/tags/v0.2.0 first15 analyze " +
       post.url +
       " --out launch.html --json-out launch.json";
-  };
-  link.oninput();
+  }
+  link.oninput = () => { updateSource(); rememberDraft(); };
+  updateSource();
   el("#editSource").hidden = !!base;
   if (draft?.original) {
     selected = { id: draft.original };

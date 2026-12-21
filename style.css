@@ -840,6 +840,7 @@ tbody tr[data-open] {
   }
   .listHead { gap: 8px; }
   .listHead h2 { flex-basis: 100%; }
+  .listHead:has(#clearWindow:not([hidden])) h2 { display: none; }
   .listHead .boxed { padding: 8px 10px; }
 }
 input[type="search"] {
@@ -970,6 +971,11 @@ td:nth-child(5) {
   body {
     min-height: 620px;
   }
+}
+@media (min-width: 631px) and (max-width: 910px) {
+  #table td, #table th { padding-inline: 8px; }
+  #table .meter { display: none; }
+  #table .name { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 850px) {
   body {
@@ -1116,7 +1122,7 @@ td:nth-child(5) {
   }
   #table tr {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr 34px;
+    grid-template-columns: 1fr 1fr 1fr 1fr 44px;
     border-bottom: 1px solid var(--line);
     align-items: center;
     padding: 12px 0;
@@ -1152,6 +1158,7 @@ td:nth-child(5) {
     grid-column: 5;
     grid-row: 1;
   }
+  td:last-child .save { width: 44px; height: 44px; }
   th button {
     font-size: 10px;
   }
