@@ -56,9 +56,9 @@
   align-items: center;
 }
 .toolbar {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(324px, 1fr) minmax(0, 626px);
   gap: 18px;
-  flex-wrap: wrap;
 }
 .library h1 {
   font-size: clamp(30px, 3vw, 40px);
@@ -78,8 +78,7 @@
 .filters {
   gap: 9px;
 }
-.tools .pickerButton,
-#search {
+.tools .pickerButton {
   font-size: 14px;
   border: 1px solid #33353b;
   background: #18191c;
@@ -87,14 +86,11 @@
   border-radius: 9px;
   height: 42px;
 }
-#search {
-  width: 260px;
+.tools .searchField {
+  flex: 1;
 }
 .filterPicker {
   display: none;
-}
-#search::placeholder {
-  color: #999da6;
 }
 .tools .picker {
   width: 174px;
@@ -409,10 +405,11 @@ footer a {
   background: white;
   box-shadow: 0 0 0 1px #10111380;
 }
-#close {
-  font-size: 23px;
-}
 @media (hover: hover) and (pointer: fine) {
+  .top .actions #analyze:hover,
+  .links .primary:hover {
+    background: #cefca0;
+  }
   .back:hover,
   .spec:hover {
     color: var(--lime);
@@ -442,13 +439,11 @@ footer a {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 761px) and (max-width: 980px) {
-  .tools {
-    width: 100%;
-  }
-  #search {
-    flex: 1;
-  }
+@media (max-width: 980px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 761px) and (max-width: 840px) {
+  .filters button { padding-inline: 9px; }
 }
 @media (max-width: 900px) {
   #cards {
@@ -466,14 +461,6 @@ footer a {
   .library {
     width: calc(100% - 36px);
     margin-top: 26px;
-  }
-  .tools {
-    width: 100%;
-  }
-  #search {
-    min-width: 0;
-    width: 100%;
-    font-size: 16px;
   }
   .tools .pickerButton {
     padding: 0 10px;
@@ -562,8 +549,6 @@ dialog:has(.analysis)::backdrop {
 dialog:has(.analysis) #close {
   top: 14px;
   right: 14px;
-  color: #b0b4bc;
-  line-height: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
   body.pointer dialog[open]:has(.analysis) {
@@ -610,8 +595,20 @@ dialog:has(.analysis) #close {
   padding-block: 8px;
   white-space: nowrap;
 }
-.searchWindows a:hover {
-  text-decoration: underline;
+@media (max-width: 389px) {
+  .searchWindows {
+    justify-content: space-between;
+    gap: 0 4px;
+  }
+  .searchWindows span { flex-basis: 100%; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .searchWindows a:hover,
+  .returnLinks > :hover {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 #detail #discovery p {
   font-size: 14px;
@@ -699,7 +696,8 @@ dialog:has(.analysis) #close {
   margin: 2px 0 8px;
   min-height: 40px;
 }
-#preview::after {
+#preview::after,
+.live summary::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -707,7 +705,8 @@ dialog:has(.analysis) #close {
   border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-#preview[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+#preview[aria-expanded=true]::after,
+.live[open] summary::after { transform: translateY(2px) rotate(225deg); }
 #batchHint {
   color: #c3c6cb;
   font-size: 13px;
@@ -745,10 +744,14 @@ dialog:has(.analysis) #close {
   min-height: 80px;
 }
 .analysis textarea:focus,
-.analysis input:focus {
+.analysis #postUrl:focus {
   outline: none;
   border-color: var(--lime);
   box-shadow: 0 0 0 3px #c0fa8014;
+}
+.analysis :is(#postUrl, #quoteLinks)[aria-invalid="true"] {
+  border-color: #ffaaa1;
+  box-shadow: 0 0 0 3px #ffaaa112;
 }
 .analysis #prompt {
   margin: 0 0 14px;
@@ -756,7 +759,7 @@ dialog:has(.analysis) #close {
   overflow: auto;
   user-select: all;
 }
-@media (max-width: 480px) {
+@media (max-width: 760px), (any-pointer: coarse) {
   .analysis :is(textarea, #postUrl) {
     font-size: 16px;
   }
@@ -784,17 +787,18 @@ dialog:has(.analysis) #close {
   }
 }
 @media (any-pointer: coarse) {
-  .analysis :is(#editSource, #skipGrok, summary),
+  .analysis :is(#editSource, #skipGrok, #preview, summary, .searchWindows a),
   .returnLinks > *,
   .links > *,
-  .tools :is(.pickerButton, #search),
-  .actions #analyze {
+  .tools .pickerButton,
+  .actions #analyze,
+  .filters button,
+  .github,
+  .back {
     min-height: 44px;
   }
 }
-.analysis .primary,
-#openFile,
-#copyCmd {
+.analysis .primary {
   background: var(--lime);
   color: #15230e;
   font-weight: 650;
@@ -817,15 +821,17 @@ dialog:has(.analysis) #close {
 }
 .live summary {
   list-style: none;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 6px;
 }
 .live summary::-webkit-details-marker {
   display: none;
 }
 .live[open] summary {
   color: white;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .live button {
   margin-top: 10px;

@@ -125,6 +125,39 @@ function installPickers(signal) {
   document.querySelectorAll(".picker > select").forEach((select) => installPicker(select, signal));
 }
 
+function installSearch(input, clear) {
+  function reset() {
+    input.value = "";
+    input.focus({ preventScroll: true });
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  clear.onclick = reset;
+  input.onkeydown = (event) => {
+    if (event.key !== "Escape" || event.isComposing || !input.value) return;
+    event.preventDefault();
+    reset();
+  };
+}
+
+function installDialog(dialog, close) {
+  close.onclick = () => dialog.close();
+  function onBackdrop(event) {
+    if (event.target !== dialog) return false;
+    const r = dialog.getBoundingClientRect();
+    return event.clientX < r.left || event.clientX > r.right ||
+      event.clientY < r.top || event.clientY > r.bottom;
+  }
+  // A text selection or swipe that ends outside the panel should leave it open.
+  let startedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    startedOutside = onBackdrop(event);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (startedOutside && onBackdrop(event)) dialog.close();
+    startedOutside = false;
+  });
+}
+
 function mountReport({
   launch,
   quotes,
@@ -153,7 +186,6 @@ function mountReport({
     info: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 16v-5m0-4v.4",
     plus: "M5 12h14M12 5v14",
     minus: "M5 12h14",
-    close: "M5 5l14 14m0-14L5 19",
     fit: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
     views: "M4 20v-6m5 6V4m5 16V9m5 11v-8",
     likes: "M12 21C-8 9 6-2 12 7c6-9 20 2 0 14z",
@@ -229,13 +261,13 @@ function mountReport({
   const coverage = sampleCoverage(launch, quotes);
   const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
-    icon("x") +
+    '<span class="sourceHandle">' + icon("x") +
     "@" +
-    launch.handle +
+    launch.handle + "</span>" +
     (Number.isFinite(date)
       ? '<time datetime="' + new Date(date).toISOString() + '">' + utcLabel(date) + '</time>'
       : "") +
-    (demo ? " · Fictional demo" : `<span>${coverage.count}</span>`) +
+    (demo ? "<span>Fictional demo</span>" : `<span>${coverage.count}</span>`) +
     (!demo && quotes.length
       ? `<span class="sampleTiming${coverage.late ? " late" : ""}">${coverage.timing}${coverage.late ? " · Earlier activity unknown" : ""}${verified ? " · " + verified + " verified" : ""}</span>`
       : "");
@@ -380,7 +412,7 @@ function mountReport({
       el.title = (saved.has(key(q)) ? "Unsave" : "Save") + " @" + q.handle;
     });
     if (dialog.open && $("#noteArea")) $("#noteArea").hidden = !saved.has(key(q));
-    if (tab !== "map") renderTable();
+    if (tab === "saved" && !dialog.open) renderTable();
   }
   function show(html) {
     stop();
@@ -421,7 +453,11 @@ function mountReport({
   </div>`
   }`);
     if (original) showLaunchMedia?.($("#detail p"));
-    else
+    else {
+      const noteCells = tab === "saved"
+        ? Array.from(document.querySelectorAll("#table .note")).filter((cell) =>
+          key(quotes[cell.dataset.open]) === key(q))
+        : [];
       $("#notes").oninput = (e) => {
         notes.set(key(q), e.target.value);
         try {
@@ -430,16 +466,15 @@ function mountReport({
         } catch {
           $("#status").textContent = "Temporary note · Storage unavailable";
         }
-        if (tab === "saved") renderTable();
+        for (const cell of noteCells) cell.textContent = e.target.value;
       };
+    }
   }
-  $("#close").onclick = () => dialog.close();
-  dialog.addEventListener("close", () => dialog.querySelector("video")?.pause());
-  dialog.addEventListener("click", (e) => {
-    if (e.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-      dialog.close();
+  installDialog(dialog, $("#close"));
+  dialog.addEventListener("close", () => {
+    dialog.querySelector("video")?.pause();
+    if (dialog.isConnected && tab === "saved" && dialog.querySelector(".save[aria-pressed=false]"))
+      renderTable();
   });
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
@@ -677,6 +712,7 @@ function mountReport({
     feed.scrollTop = 0;
   });
   const search = $("[type=search]");
+  installSearch(search, $(".clearSearch"));
   const searches = new Map();
   function renderTotals(rows) {
     $("#total").textContent = new Set(rows.map(key)).size;
@@ -744,22 +780,26 @@ function mountReport({
     ].filter(Boolean).join(" · ");
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creators";
     const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
-    const focus = $("#table").contains(document.activeElement) ? document.activeElement?.dataset.save : null;
+    function sortHeading([key, label]) {
+      const direction = order !== key ? "none" : dir === 1 ? "ascending" : "descending";
+      const compact = { delay: "Time", views: "Views" }[key];
+      const text = compact
+        ? `<span class="wideLabel">${label}</span><span class="shortLabel">${compact}</span>`
+        : label;
+      return `<th aria-sort="${direction}"><button data-sort="${key}" aria-label="${label}">${text}</button></th>`;
+    }
+    const focused = document.activeElement;
+    const rowIndex = $("#table").contains(focused) ? focused.closest("tbody tr")?.sectionRowIndex : null;
     $("#table").innerHTML = rows.length
       ? `<table>
     <thead><tr><th>Creator</th><th>${shortlist ? "Private note" : "Quote post"}</th>
-      ${Object.entries(labels)
-        .map(
-          ([k, label]) =>
-            `<th aria-sort="${order === k ? (dir === 1 ? "ascending" : "descending") : "none"}"><button data-sort="${k}">${label}${order === k ? (dir === 1 ? " ↑" : " ↓") : ""}</button></th>`,
-        )
-        .join("")}
+      ${Object.entries(labels).map(sortHeading).join("")}
       <th aria-label="Bookmark"></th></tr></thead>
     <tbody>${rows
       .map(
         (q) => `<tr data-open="${q.i}">
       <td><button class="profile" data-open="${q.i}">${profile(q)}</button>${disclosureLabel(q)}</td>
-      <td><button class="excerpt" data-open="${q.i}">${shortlist ? (notes.get(key(q)) ? esc(notes.get(key(q))) : "<small>+ Add note</small>") : excerpt(q)}</button></td>
+      <td><button class="excerpt${shortlist ? " note" : ""}" data-open="${q.i}"${shortlist ? ' aria-label="Edit note for @' + q.handle + '"' : ""}>${shortlist ? esc(notes.get(key(q)) || "") : excerpt(q)}</button></td>
       <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
       <td><span class="meter"><i style="width:${(100 * q.views) / maxViews}%"></i></span>${fmt(q.views)}</td>
       <td>${fmt(q.likes)}</td><td>${saveButton(q)}</td></tr>`,
@@ -767,17 +807,15 @@ function mountReport({
       .join("")}</tbody></table>`
       : `<div class="empty">${search.value ? "No creators found." : seconds < duration ? "No matching posts in this time window." : !shortlist ? disclosuresOnly ? "No affiliations in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
     if ($("#browse")) $("#browse").onclick = () => $('[data-tab="creators"]').click();
-    if (focus != null)
-      (
-        $("#table").querySelector('[data-save="' + focus + '"]') ||
-        $("#table .save") ||
-        $("#browse") ||
-        search
-      ).focus({ preventScroll: true });
+    if (rowIndex != null) {
+      const target = focused.matches(".save") ? ".save" : ".profile";
+      const next = $("#table tbody")?.rows[Math.min(rowIndex, rows.length - 1)];
+      (next?.querySelector(target) || $("#browse") || search).focus({ preventScroll: true });
+    }
   }
   search.oninput = renderTable;
   $("#table").onclick = (e) => {
-    const key = e.target.dataset.sort;
+    const key = e.target.closest("[data-sort]")?.dataset.sort;
     if (key) {
       if (creators.size <= 25) early = false;
       dir = order === key ? -dir : key === "delay" ? 1 : -1;

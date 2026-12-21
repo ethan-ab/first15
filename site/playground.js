@@ -55,6 +55,19 @@ const periods = {
   September: (s) => s.launch.createdAt.startsWith("2026-09"),
   "All dates": () => true,
 };
+const rangeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC", month: "short", day: "numeric", year: "numeric",
+});
+const periodLabels = new Map();
+function periodLabel(name) {
+  if (!periodLabels.has(name)) {
+    const dates = gallery.filter(periods[name]).map((s) => s.launch.createdAt.slice(0, 10)).sort();
+    periodLabels.set(name, dates.length
+      ? rangeFormat.formatRange(new Date(dates[0]), new Date(dates.at(-1)))
+      : name);
+  }
+  return periodLabels.get(name);
+}
 let period = "Last 3 months",
   page = 0;
 const pageSize = 36;
@@ -251,9 +264,8 @@ function updateLibrary(reset = true) {
   el("#prev").disabled = !page;
   el("#next").disabled = page >= pages - 1;
   el("#pageNo").textContent = `Page ${page + 1} of ${pages}`;
-  el("#rangeInfo").textContent =
-    (period === "Last 3 months" ? "Sep 21 – Dec 21, 2026" : "Snapshot through Dec 21, 2026") +
-    (["quotes", "rate"].includes(order) ? " · Only posts with reported quotes" : "");
+  el("#rangeInfo").textContent = periodLabel(period) +
+    (["quotes", "rate"].includes(order) ? " · With quote counts" : "");
   host
     .querySelectorAll(".filters button")
     .forEach((button) => button.setAttribute("aria-pressed", button.textContent === filter));
@@ -262,7 +274,9 @@ function library() {
   document.title = "LaunchReplay — Launch library";
   el(".library").innerHTML = `<div class="toolbar">
  <div><h1>Launch library <span id="total" aria-live="polite"></span></h1><div id="rangeInfo"></div></div>
- <div class="tools"><input type="search" aria-label="Search launches or handles" id="search" placeholder="Search">
+ <div class="tools">
+ <div class="searchField"><input type="search" aria-label="Search launches or handles" id="search" placeholder="Search">
+ <button type="button" class="clearSearch" aria-label="Clear search"></button></div>
  <div class="picker filterPicker"><select id="filter" aria-label="Filter launches">${Object.keys(filters)
    .map((label) => `<option value="${label}">${label === "All" ? "All launches" : label}</option>`)
    .join("")}</select></div>
@@ -283,6 +297,7 @@ function library() {
   el("#period").value = period;
   el("#sort").value = order;
   installPickers(active.signal);
+  installSearch(el("#search"), el(".clearSearch"));
   el("#search").value = query;
   el("#search").oninput = (e) => {
     query = e.target.value;
@@ -426,14 +441,14 @@ function frame() {
  <div class="library" role="main"></div>`;
   const dialog = blank.querySelector("dialog").cloneNode(true);
   host.append(dialog);
-  el("#close").textContent = "×";
-  el("#close").onclick = () => dialog.close();
+  installDialog(dialog, el("#close"));
   const events = new AbortController();
   active = {
     signal: events.signal,
     show(html) {
       el("#detail").innerHTML = html;
       dialog.showModal();
+      dialog.scrollTop = 0;
     },
     dispose() {
       events.abort();
@@ -520,6 +535,7 @@ host.addEventListener("click", (event) => {
     playOnArrival = link.hash;
 });
 window.addEventListener("hashchange", route);
+host.addEventListener("pointerdown", () => document.body.classList.add("pointer"));
 host.addEventListener("pointermove", () => document.body.classList.add("pointer"));
 host.addEventListener("keydown", () => document.body.classList.remove("pointer"));
 route();
@@ -534,7 +550,7 @@ function importPanel(startUrl = "", base = null) {
  <h2 id="detailTitle">Analyze a launch</h2>
  <div id="sourceEditor">
  <label for="postUrl">Launch post on X</label>
- <input type="url" id="postUrl" placeholder="https://x.com/handle/status/…" autocomplete="off" aria-describedby="urlStatus">
+ <input type="url" id="postUrl" placeholder="https://x.com/handle/status/…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="urlStatus">
  <div role="status" id="urlStatus"></div>
  <button class="boxed primary" id="continue">Continue →</button>
  </div>
@@ -545,7 +561,7 @@ function importPanel(startUrl = "", base = null) {
  </div>
  <a id="sampleReplay" hidden></a>
  <div id="discovery">
- <div class="searchWindows">Search X
+ <div class="searchWindows"><span>Search X</span>
  <a id="shortSearch" ${external}>First 2m ↗</a>
  <a id="earlySearch" ${external}>First 25m ↗</a>
  <a id="daySearch" ${external}>First day ↗</a></div>
@@ -558,7 +574,7 @@ function importPanel(startUrl = "", base = null) {
  </div>
  <div id="verification" hidden>
  <div class="sectionLabel"><label for="quoteLinks">Quote links</label><span id="linkCount" role="status">Up to 25 links</span></div>
- <textarea id="quoteLinks" rows="4" placeholder="Paste Grok’s answer or links from X" maxlength="40000" aria-describedby="linkCount checkStatus"></textarea>
+ <textarea id="quoteLinks" rows="4" placeholder="Paste Grok’s answer or links from X" spellcheck="false" maxlength="40000" aria-describedby="linkCount checkStatus"></textarea>
  <div id="batchHint" role="status" hidden></div>
  <button id="checkQuotes" class="boxed primary" disabled>Verify and replay →</button>
  <div role="status" id="checkStatus"></div>
@@ -700,6 +716,7 @@ function importPanel(startUrl = "", base = null) {
   let selected;
   function updateLinks() {
     const count = el("#linkCount");
+    answers.removeAttribute("aria-invalid");
     const hint = el("#batchHint");
     hint.hidden = true;
     check.textContent = adding || continuation ? "Verify and add →" : "Verify and replay →";
@@ -720,6 +737,7 @@ function importPanel(startUrl = "", base = null) {
         check.dataset.ready = check.textContent;
         check.disabled = false;
       } catch (error) {
+        answers.setAttribute("aria-invalid", "true");
         status.textContent = error.message;
       }
     }
@@ -732,6 +750,7 @@ function importPanel(startUrl = "", base = null) {
   function choosePost() {
     const post = postLink(link.value);
     if (!post) {
+      link.setAttribute("aria-invalid", "true");
       el("#urlStatus").textContent = "Paste the full link to a public X post.";
       link.focus();
       return;
@@ -780,6 +799,7 @@ function importPanel(startUrl = "", base = null) {
   link.value = draft?.url || startUrl;
   function updateSource() {
     const post = postLink(link.value);
+    link.removeAttribute("aria-invalid");
     el("#urlStatus").textContent = "";
     el("#commandBox").hidden = !post;
     el("#copyCmd").textContent = "Copy command";
