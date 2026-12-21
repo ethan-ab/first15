@@ -162,6 +162,8 @@ function mountReport({
   launch,
   quotes,
   replies,
+  reposts = launch.repostCount,
+  reposters,
   demo,
   avatars = {},
   checks = {},
@@ -259,6 +261,7 @@ function mountReport({
       <small>Your time · ${esc(local)}</small></div>`;
   }
   const coverage = sampleCoverage(launch, quotes);
+  const mix = repostMix({ launch, quotes, reposts, reposters });
   const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
     '<span class="sourceHandle">' + icon("x") +
@@ -276,6 +279,7 @@ function mountReport({
     [launch.views, "Post views"],
     [launch.likes, "Post likes"],
     [launch.quoteCount, "Reported quotes"],
+    [reposts, "Reported reposts"],
     [replies, "Reported replies"],
   ]
     .filter(([value]) => Number.isSafeInteger(value))
@@ -325,7 +329,7 @@ function mountReport({
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
-  const rings =
+  const rings = !quotes.length ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
     .map((s) => `<button data-jump="${s}">${s === duration ? "All" : short(s)}</button>`)
@@ -463,6 +467,28 @@ function mountReport({
     dialog.showModal();
     dialog.scrollTop = 0;
   }
+  const repostIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4-4 4 4M6 5v11a3 3 0 0 0 3 3h4M22 15l-4 4-4-4M18 19V8a3 3 0 0 0-3-3h-4"/></svg>';
+  const repostDetails = (quotes.length ? "Blue reposts stay visible while the green quote timeline plays. " : "") + "Individual repost times are unavailable.";
+  if (mix.count) {
+    const bar = $("#mix");
+    bar.hidden = false;
+    bar.innerHTML = `<span class="quoteKey">${quotes.length} quote${quotes.length === 1 ? "" : "s"}</span>
+      <button id="openReposts" aria-haspopup="dialog">${repostIcon}${mix.count} repost${mix.count === 1 ? "" : "s"} <span>of ${fmt(mix.total)}</span> <span aria-hidden="true">›</span></button>
+      <small>${mix.people.length ? "Repost times unavailable" : "Repost counts only"}</small>`;
+    $("#openReposts").onclick = () => showReposts();
+    $("#canvas").classList.add("mixed");
+    $(".stats div small").textContent = "Quote authors";
+  }
+  function showReposts(person) {
+    const rows = person ? [person] : mix.people;
+    const unknown = mix.count - mix.people.length;
+    show(`<h2 id="detailTitle">${person ? "Reposted by" : "Reposts"}</h2>
+      <p>${mix.count} of ${fmt(mix.total)} reported reposts shown. ${repostDetails}</p>
+      ${mix.people.length ? "<p>Accounts are sampled from X’s public repost list. The order doesn’t indicate who reposted first.</p>" : ""}
+      ${!person && unknown ? `<p>${unknown} blue arrow${unknown === 1 ? " represents a repost" : "s represent reposts"} with no account in this sample.</p>` : ""}
+      <div class="repostPeople">${rows.map((p) => `<a href="https://x.com/${p.handle}" target="_blank" rel="noopener noreferrer">${portrait(p)}<span>${esc(p.name)}<small>@${p.handle}</small></span>${icon("external")}</a>`).join("")}</div>
+      ${demo ? "" : `<a class="repostSource" href="${link(launch)}/retweets" target="_blank" rel="noopener noreferrer">View reposts on X ${icon("external")}</a>`}`);
+  }
   function inspect(q) {
     const original = q === launch;
     const source = quoteSource(checks[q.id]?.parentCheck);
@@ -525,7 +551,7 @@ function mountReport({
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
 <p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This timeline tracks quotes. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Each portrait represents a post, and size reflects its views.</p>
-<p>The rings estimate time after launch. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts.</p>
+<p>The dotted rings estimate quote times. Positions shift slightly to avoid overlap. ${mix.count ? repostDetails + " Quotes take priority in the 25 spots. Blue arrows without portraits represent counts only. The feed, creator stats and CSV cover quotes." : "The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
 <p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
 <p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
 <p>Replay covers ${short(duration)} in about 25 seconds at 1×. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
@@ -576,6 +602,8 @@ function mountReport({
     }
   }
   listen("click", (e) => {
+    const repost = e.target.closest("[data-reposter]");
+    if (repost) return showReposts(mix.people[Number(repost.dataset.reposter)]);
     const save = e.target.closest("[data-save]");
     if (save) return persist(quotes[save.dataset.save]);
     const open = e.target.closest("[data-open],article");
@@ -599,21 +627,23 @@ function mountReport({
   let positions = [],
     bounds = "";
   function drawMap(rows) {
-    if (!quotes.length) {
+    if (!quotes.length && !mix.count) {
       scene.innerHTML = originalPost;
       $("#canvas").classList.add("summaryOnly");
       return;
     }
     const w = scene.clientWidth,
       h = scene.clientHeight;
-    const rx = w * 0.424,
-      ry = h * 0.422;
+    // Reserve the outer ring for the untimed layer. Never give a repost a delay.
+    const scale = mix.count ? 0.70 : 1;
+    const rx = w * scale * 0.424,
+      ry = h * scale * 0.422;
     if (w + "x" + h !== bounds) {
       bounds = w + "x" + h;
-      positions = layoutNodes(quotes.slice(0, 100), duration, w, h);
+      positions = layoutNodes(quotes.slice(0, 100), duration, w * scale, h * scale);
     }
     $(".key").textContent =
-      rows.length > 100 ? "First 100 posts · All posts in feed" : "Larger portraits · More views";
+      rows.length > 100 ? "First 100 posts · All posts in feed" : mix.count ? "Larger green portraits · More quote views" : "Larger portraits · More views";
     const marker = (m) => {
       const f = radius(m);
       const obstructed = positions.some(
@@ -624,6 +654,16 @@ function mountReport({
     };
     let lines = "",
       nodes = "";
+    if (mix.count) {
+      lines = `<ellipse rx="${w * .44}" ry="${h * .44}" fill="none" stroke="#62baff55" />`;
+      for (const [i, point] of repostPositions(mix.count, w, h).entries()) {
+        const person = mix.people[i];
+        const style = `left:calc(50% + ${point.x}px);top:calc(50% + ${point.y}px);--size:${point.size}px`;
+        nodes += person
+          ? `<button class="repostNode" style="${style}" data-reposter="${i}" aria-label="Reposted by @${person.handle}" title="Reposted by @${person.handle}">${portrait(person)}<i>${repostIcon}</i></button>`
+          : `<span class="repostNode countOnly" style="${style}" aria-hidden="true">${repostIcon}</span>`;
+      }
+    }
     for (const q of rows) {
       if (q.i >= positions.length) continue;
       const { x, y, size, hideLabel } = positions[q.i];
@@ -923,6 +963,7 @@ function mountReport({
     $("#player").hidden = true;
     $(".feedHead .picker").hidden = true;
     $("#results").hidden = true;
+    if (mix.count) $(".key").hidden = true;
   }
   renderTimeline();
   stop();

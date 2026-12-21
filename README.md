@@ -8,6 +8,12 @@ Explore 2,393 X launch posts from 1,580 accounts published September 21 through 
 
 ![LaunchReplay launch library showing the original previews and engagement counts](docs/library.png)
 
+## Quotes and reposts
+
+The map gives green quotes priority. Blue reposts fill the remaining spots up to 25. [Launchdaykit](https://ethan-ab.github.io/first15/#replay/2115807019085287590) has 10 sampled quotes and 30 reported reposts, so the map shows 10 quotes and 15 reposts. Adding verified quotes reduces the number of reposts shown.
+
+Use [Repost accounts](https://ethan-ab.github.io/first15/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Select the blue count to inspect the sample. Blue arrows without portraits represent reported counts only. Repost times were unavailable, so the blue layer stays fixed during playback. The timeline, creator stats and replay CSV cover quotes only.
+
 ## Find up to 25 early creators
 
 1. Open a launch and select **Find who quoted this**, or choose **Analyze a launch**, paste a public X post link and select **Continue**.

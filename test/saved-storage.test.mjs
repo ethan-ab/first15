@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8");
-const app = source("lib/post-time.mjs").replace(/^export /gm, "") + "\n" + source("app.js");
+const app = ["lib/post-time.mjs", "lib/reposts.mjs", "app.js"]
+  .map((file) => source(file).replace(/^export /gm, "")).join("\n");
 const launchId = "2130347348953845824"; // Posted 2026-12-08T17:02:42.587Z
 const quotes = ["Alice", "Bob"].map((handle, i) => ({
   // Bob posts exactly 90 seconds after Alice, whose post shares the launch time.
