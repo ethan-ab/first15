@@ -79,6 +79,10 @@ function replayRows(quotes, seconds, { term, early, disclosuresOnly, saved }, ha
   return rows;
 }
 
+function installPickers(signal) {
+  document.querySelectorAll(".picker > select").forEach((select) => installPicker(select, signal));
+}
+
 function mountReport({
   launch,
   quotes,
@@ -89,6 +93,7 @@ function mountReport({
   profiles = {},
 }, showLaunchMedia) {
   const events = new AbortController();
+  installPickers(events.signal);
   function listen(type, handler) {
     document.addEventListener(type, handler, { signal: events.signal });
   }
@@ -107,7 +112,6 @@ function mountReport({
     minus: "M5 12h14",
     close: "M5 5l14 14m0-14L5 19",
     fit: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
-    sort: "M8 20V4L4 8M16 4v16l4-4",
     views: "M4 20v-6m5 6V4m5 16V9m5 11v-8",
     likes: "M12 21C-8 9 6-2 12 7c6-9 20 2 0 14z",
     play: "M6 4v16l13-8z",
@@ -598,9 +602,8 @@ function mountReport({
     seconds = Number(range.value);
     update();
   };
-  $("#sort").onchange = (e) => {
+  $("#sort").onchange = () => {
     feedLimit = 100;
-    $("#sortText").textContent = e.target.selectedOptions[0].textContent;
     renderFeed(visible());
     feed.scrollTop = 0;
   };
@@ -768,7 +771,7 @@ function mountReport({
   showCount();
   if (!quotes.length) {
     $("#player").hidden = true;
-    $(".feedHead label").hidden = true;
+    $(".feedHead .picker").hidden = true;
     $("#results").hidden = true;
   }
   renderTimeline();

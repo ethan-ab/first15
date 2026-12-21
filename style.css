@@ -510,20 +510,98 @@ h2 {
   align-items: center;
   letter-spacing: -0.45px;
 }
-.feedHead label {
+.picker {
   position: relative;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pickerButton {
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+.pickerButton svg {
+  flex-shrink: 0;
+  color: #aaadb5;
+}
+.pickerButton[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+  color: #f5f6f7;
+}
+.pickerList {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: max(100%, 174px);
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid #393b41;
+  background: #1b1c20;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0006, 0 2px 6px #0003;
+  transform-origin: var(--anchor-x, right) top;
+  user-select: none;
+}
+.pickerList.above {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: var(--anchor-x, right) bottom;
+}
+.pickerList.alignLeft {
+  --anchor-x: left;
+  left: 0;
+  right: auto;
+}
+.pickerList [role="option"] {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #b2b5bd;
-  font-size: 12px;
-}
-select {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 10px;
+  color: #d3d5da;
+  border-radius: 7px;
   cursor: pointer;
-  width: 100%;
+}
+.pickerList .active {
+  background: #2b2d33;
+  color: white;
+}
+.pickerList [aria-selected="true"] {
+  color: var(--lime);
+}
+.pickerList [aria-selected="true"]::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  border-left: 1.8px solid;
+  border-bottom: 1.8px solid;
+  transform: translateY(-2px) rotate(-45deg);
+}
+.feedHead .pickerButton {
+  font-size: 13px;
+  color: #c3c6cb;
+  min-height: 44px;
+  gap: 6px;
+  padding-inline: 5px;
+  border-radius: 7px;
+}
+.feedHead .pickerButton[aria-expanded="true"] { color: white; }
+@media (any-pointer: coarse) {
+  .pickerList [role="option"] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.pointer .pickerList:not([hidden]) {
+    transition: opacity 110ms ease-out, transform 150ms cubic-bezier(.23,1,.32,1);
+    @starting-style { opacity: 0; transform: scale(.975); }
+  }
+  body.pointer .pickerButton svg {
+    transition: transform 150ms cubic-bezier(.23,1,.32,1);
+  }
 }
 #feed,
 #list {

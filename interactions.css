@@ -22,12 +22,6 @@ th button::before {
   min-width: 100%;
 }
 
-.feedHead select {
-  inset-block: 50% auto;
-  translate: 0 -50%;
-  height: 44px;
-}
-
 /* Use the space between portraits as part of the target. Keep the visual scale tied to views. */
 .node:not(.root)::before {
   content: "";
@@ -56,7 +50,6 @@ nav button:focus-visible {
 }
 
 #track:has(input:focus-visible),
-.feedHead label:has(select:focus-visible),
 textarea:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
@@ -94,7 +87,7 @@ body .node.hot img {
         color 120ms ease;
     }
 
-    body.pointer :is(button:enabled, a):not(:focus-visible, .watch, .launchCard, .gifToggle, .excerpt, .profile, .who):active {
+    body.pointer :is(button:enabled, a):not(:focus-visible, .watch, .launchCard, .gifToggle, .excerpt, .profile, .who, .pickerButton):active {
       transform: scale(0.98);
     }
 
