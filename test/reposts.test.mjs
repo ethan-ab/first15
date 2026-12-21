@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { activityFeed, repostMix } from "../lib/reposts.mjs";
+import { activityFeed, repostMix, revealedReposts } from "../lib/reposts.mjs";
 import { normalize } from "../lib/normalize.mjs";
 import { catalog } from "../site/catalog.mjs";
 
@@ -52,7 +52,66 @@ test("public accounts across the catalog fit the quota and exclude known quote a
   }
 });
 
-test("feed ordering keeps real accounts visible through playback without ranking them by time", () => {
+test("the reveal skips the initial coverage gap and rewinds without assigning times", () => {
+  const reveal = seconds => revealedReposts(15, seconds, 300, 1800);
+  assert.deepEqual([0, 299, 300, 400, 800, 1300, 1800, 300].map(reveal), [0, 0, 0, 1, 5, 10, 15, 0]);
+  assert.equal(revealedReposts(3, 60, 60, 60), 3);
+  assert.equal(revealedReposts(0, 20, 0, 60), 0);
+});
+
+test("a replay updates the map, activity feed and legend between quote events", () => {
+  const elements = new Map();
+  function element(selector) {
+    if (!elements.has(selector)) elements.set(selector, {
+      firstChild: {}, style: { setProperty() {} }, classList: { add() {} },
+      addEventListener() {}, setAttribute() {}, insertAdjacentHTML() {},
+      clientWidth: 800, clientHeight: 500,
+    });
+    return elements.get(selector);
+  }
+  let tick;
+  const mount = vm.runInNewContext(readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\nmountReport", {
+    repostMix, revealedReposts, activityFeed, AbortController,
+    document: { querySelector: element, querySelectorAll: () => [], addEventListener() {} },
+    window: { addEventListener() {} },
+    ResizeObserver: class { observe() {} },
+    setInterval(fn) { tick = fn; return 1; },
+    clearInterval() { tick = null; },
+    layoutNodes: rows => rows.map(() => ({ x: 0, y: 0, size: 30 })),
+  });
+  mount({
+    launch, reposts: 30, reposters: sample(15),
+    quotes: [60, 1060].map((delay, i) => ({ id: String(i + 2), handle: "q" + i, name: "Q", body: "", delay, views: 1, likes: 1 })),
+  });
+  function check(n, quotes) {
+    for (const selector of ["#scene", "#feed"])
+      assert.equal(element(selector).innerHTML.match(/data-reposter=/g)?.length || 0, n);
+    assert.equal(element("#repostProgress").textContent, n + " of 15 reposts");
+    assert.equal(element("#results").textContent, n + quotes);
+    assert.equal(element("#total").textContent, quotes);
+  }
+  const play = element("#play"), track = element("#track input");
+  check(15, 2);
+  play.onclick();
+  check(0, 1);
+  for (let i = 0; i < 100; i++) tick();
+  check(3, 1);
+  play.onclick();
+  assert.equal(tick, null);
+  element("#sort").onchange();
+  check(3, 1);
+  track.value = 0;
+  track.oninput();
+  check(0, 0);
+  play.onclick();
+  for (let i = 0; i < 501 && tick; i++) tick();
+  check(15, 2);
+  assert.equal(tick, null);
+  play.onclick();
+  check(0, 1);
+});
+
+test("feed ordering keeps revealed accounts separate from time ranking", () => {
   const quotes = ["q1", "q2"], people = ["a", "b", "c"];
   assert.deepEqual(activityFeed(quotes, people, "mixed"), ["q1", "a", "q2", "b", "c"]);
   assert.deepEqual(activityFeed([], people, "mixed"), people);

@@ -12,7 +12,9 @@ Explore 2,393 X launch posts from 1,580 accounts published September 21 through 
 
 The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/first15/#replay/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
 
-Use [Repost accounts](https://ethan-ab.github.io/first15/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. The map and activity feed show the same accounts. Reported totals without profiles stay in the breakdown. Mixed views show no time rings because repost times were unavailable. Reposters remain visible during quote playback. The timeline, creator stats and replay CSV cover quotes only.
+Use [Repost accounts](https://ethan-ab.github.io/first15/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Reported totals without profiles stay in the breakdown.
+
+The map and activity feed reveal blue profiles gradually in list order. Repost times are unknown, so this animation is illustrative. Selecting **All** shows the full sample. Only quotes contribute to the timeline, creator stats and replay CSV.
 
 ## Find up to 25 early creators
 

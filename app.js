@@ -336,6 +336,7 @@ function mountReport({
   loadSaved();
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
+  const replayStart = quotes[0]?.delay ?? 0;
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
   const rings = !quotes.length || mix.count ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
@@ -477,13 +478,13 @@ function mountReport({
     dialog.scrollTop = 0;
   }
   const repostIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4-4 4 4M6 5v11a3 3 0 0 0 3 3h4M22 15l-4 4-4-4M18 19V8a3 3 0 0 0-3-3h-4"/></svg>';
-  const repostDetails = "Repost times are unavailable." + (quotes.length ? " Blue profiles stay visible throughout the quote replay." : "");
+  const repostDetails = "X’s repost list gives no timestamps. The replay reveals blue profiles evenly in list order. Only quotes have recorded times.";
   if (mix.count) {
     const bar = $("#mix");
     bar.hidden = false;
     bar.innerHTML = `<span class="quoteKey"></span>
-      <button id="openReposts" aria-haspopup="dialog">${repostIcon}${mix.count} repost${mix.count === 1 ? "" : "s"} <span>of ${fmt(mix.total)}</span> <span aria-hidden="true">›</span></button>
-      <small>Repost times unavailable</small>`;
+      <button id="openReposts" aria-haspopup="dialog">${repostIcon}<span id="repostProgress"></span> <span aria-hidden="true">›</span></button>
+      <small>Repost reveal is illustrative · Times unknown</small>`;
     $("#openReposts").onclick = () => showReposts();
     $("#canvas").classList.add("mixed");
     $(".stats div small").textContent = "Quote authors";
@@ -491,8 +492,7 @@ function mountReport({
   function showReposts(person) {
     const rows = person ? [person] : mix.people;
     show(`<h2 id="detailTitle">${person ? "Reposted by" : "Reposts"}</h2>
-      <p>${mix.count} of ${fmt(mix.total)} reported reposts shown. ${repostDetails}</p>
-      ${mix.people.length ? "<p>Accounts are sampled from X’s public repost list. The order doesn’t indicate who reposted first.</p>" : ""}
+      <p>Sample of ${mix.count} accounts from ${fmt(mix.total)} reported reposts. ${repostDetails}</p>
       <div class="repostPeople">${rows.map((p) => `<a href="https://x.com/${p.handle}" target="_blank" rel="noopener noreferrer">${portrait(p)}<span>${esc(p.name)}<small>@${p.handle}</small></span>${icon("external")}</a>`).join("")}</div>
       ${demo ? "" : `<a class="repostSource" href="${link(launch)}/retweets" target="_blank" rel="noopener noreferrer">View reposts on X ${icon("external")}</a>`}`);
   }
@@ -567,7 +567,7 @@ function mountReport({
     if (i != null)
       document.querySelectorAll('[data-id="' + i + '"]').forEach((el) => el.classList.add("hot"));
   }
-  let feedLimit = 100, visibleQuotes = 0;
+  let feedLimit = 100, visibleQuotes = 0, visibleReposts = 0;
   const repostRows = mix.people.map((person, i) =>
     `<article class="repostRow" data-id="r${i}" data-reposter="${i}">
       <button class="who" aria-label="Reposted by @${person.handle}">${profile(person)}</button>
@@ -575,12 +575,15 @@ function mountReport({
     </article>`);
   function renderFeed(rows) {
     visibleQuotes = rows.length;
-    $("#results").textContent = rows.length + mix.count;
-    if (mix.count) $(".quoteKey").textContent = rows.length + (rows.length === 1 ? " quote" : " quotes");
+    $("#results").textContent = rows.length + visibleReposts;
+    if (mix.count) {
+      $(".quoteKey").textContent = rows.length + (rows.length === 1 ? " quote" : " quotes");
+      $("#repostProgress").textContent = visibleReposts + " of " + mix.count + (mix.count === 1 ? " repost" : " reposts");
+    }
     const quoteRows = rows.slice(0, feedLimit).map((q) =>
       `<article data-id="${q.i}"><button class="who" data-open="${q.i}">${profile(q)}</button>` +
       `${saveButton(q)}${disclosureLabel(q)}<p>${excerpt(q)}</p>${metrics(q)}</article>`);
-    const activity = mix.count ? activityFeed(quoteRows, repostRows, $("#sort").value) : quoteRows;
+    const activity = mix.count ? activityFeed(quoteRows, repostRows.slice(0, visibleReposts), $("#sort").value) : quoteRows;
     const empty = quotes.length
       ? `<div class="empty">No sampled quotes yet. Earlier activity is unknown.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to ${clock(quotes[0].delay)}</button></div>`
       : '<div class="empty">No direct quote posts in this snapshot.</div>';
@@ -624,7 +627,7 @@ function mountReport({
   const radius = (s) => Math.pow(s / duration, 0.44);
   let positions = [],
     bounds = "";
-  function drawMap(rows) {
+  function drawMap(rows, previousReposts = visibleReposts) {
     if (!quotes.length && !mix.count) {
       scene.innerHTML = originalPost;
       $("#canvas").classList.add("summaryOnly");
@@ -653,7 +656,7 @@ function mountReport({
     function addNode(person, index, repost = false) {
       const { x, y, size, hideLabel } = positions[repost ? quotes.length + index : index];
       const id = repost ? "r" + index : index;
-      const type = repost ? " repost" : "";
+      const type = repost ? " repost" + (index >= previousReposts ? " arriving" : "") : "";
       const action = repost ? "data-reposter" : "data-open";
       const label = repost ? "Reposted by @" + person.handle
         : `Read @${person.handle}, ${clock(person.delay)}, ${fmt(person.views)} views`;
@@ -661,7 +664,7 @@ function mountReport({
       nodes += `<button class="node${type}" data-id="${id}" ${action}="${index}" aria-label="${label}" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px);--size:${size}px">${portrait(person)}${repost ? "<i>" + repostIcon + "</i>" : ""}<span ${hideLabel ? "hidden" : ""}>@${person.handle}</span></button>`;
     }
     for (const q of rows) if (q.i < positions.length) addNode(q, q.i);
-    mix.people.forEach((person, i) => addNode(person, i, true));
+    for (let i = 0; i < visibleReposts; i++) addNode(mix.people[i], i, true);
     scene.innerHTML = `<svg aria-hidden="true"><g transform="translate(${w / 2} ${h / 2})">${rings.map(marker).join("")}${lines}</g></svg>${nodes}
   <button class="node root" style="left:50%;top:50%" title="Original post">${portrait(launch)}<span>@${launch.handle}</span></button>`;
     $(".root").onclick = () => inspect(launch);
@@ -733,16 +736,20 @@ function mountReport({
       .querySelectorAll("[data-time]")
       .forEach((el) => el.classList.toggle("future", Number(el.dataset.time) > seconds));
     const seen = visibleQuotes;
+    const nextReposts = mix.count ? revealedReposts(mix.count, seconds, replayStart, duration) : 0;
     if (
       !force &&
+      nextReposts === visibleReposts &&
       (!seen || quotes[seen - 1].delay <= seconds) &&
       (seen === quotes.length || quotes[seen].delay > seconds)
     )
       return;
+    const previousReposts = visibleReposts;
+    visibleReposts = nextReposts;
     const rows = visible();
     renderTotals(rows);
     renderFeed(rows);
-    drawMap(rows);
+    drawMap(rows, timer ? previousReposts : visibleReposts);
   }
   function stop() {
     clearInterval(timer);
@@ -752,8 +759,9 @@ function mountReport({
   }
   $("#play").onclick = () => {
     if (timer) return stop();
-    if (seconds === duration || seconds < quotes[0]?.delay) {
-      seconds = quotes[0]?.delay || 0;
+    if (seconds === duration || seconds < replayStart) {
+      seconds = replayStart;
+      feed.scrollTop = 0;
       update();
       if (seconds === duration) return;
     }
@@ -761,7 +769,7 @@ function mountReport({
     $("#play").title = "Pause replay";
     let cursor = seconds;
     timer = setInterval(() => {
-      cursor += (Math.max(1, duration - (quotes[0]?.delay || 0)) * speed) / 500;
+      cursor += (Math.max(1, duration - replayStart) * speed) / 500;
       seconds = Math.min(duration, Math.round(cursor));
       update();
       if (seconds === duration) stop();

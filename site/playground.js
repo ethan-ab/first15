@@ -482,7 +482,7 @@ function route() {
   }
   const [, mode, id] = /^#(launch|replay)\/(\d+)$/.exec(location.hash) || [];
   const item = expanded.get(id) || gallery.find((s) => s.launch.id === id);
-  const autoplay = playOnArrival === location.hash;
+  const autoplay = playOnArrival === location.hash || (!active && mode === "replay" && item?.reposters?.length);
   playOnArrival = "";
   const report =
     location.hash === "#local" ? localReport : mode === "replay" && item && (item.quotes.length || repostMix(item).count) ? item : null;
