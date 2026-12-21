@@ -78,7 +78,7 @@
 .filters {
   gap: 9px;
 }
-.tools select,
+.tools .pickerButton,
 #search {
   font-size: 14px;
   border: 1px solid #33353b;
@@ -90,17 +90,24 @@
 #search {
   width: 260px;
 }
-#filter {
+.filterPicker {
   display: none;
 }
 #search::placeholder {
   color: #999da6;
 }
-.tools select {
-  position: static;
-  opacity: 1;
-  width: auto;
-  cursor: pointer;
+.tools .picker {
+  width: 174px;
+}
+.tools .pickerButton[aria-expanded="true"] {
+  background: #222328;
+  border-color: #555860;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tools .pickerButton:hover {
+    background: #222328;
+    border-color: #484b53;
+  }
 }
 #playground h1[tabindex="-1"]:focus {
   outline: none;
@@ -116,9 +123,6 @@
 }
 .barLabel {
   font-size: 12px;
-}
-.tools select:focus-visible {
-  outline: 2px solid var(--lime);
 }
 .filters {
   margin: 24px 0;
@@ -440,6 +444,14 @@ footer a {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (min-width: 761px) and (max-width: 980px) {
+  .tools {
+    width: 100%;
+  }
+  #search {
+    flex: 1;
+  }
+}
 @media (max-width: 900px) {
   #cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -465,9 +477,10 @@ footer a {
     width: 100%;
     font-size: 16px;
   }
-  .tools select {
-    max-width: 42%;
-    padding: 0 6px;
+  .tools .pickerButton {
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 13px;
   }
   .metricRow {
     gap: 8px;
@@ -742,15 +755,13 @@ dialog:has(.analysis) #close {
 @media (max-width: 760px) {
   .tools {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(125px, 42%);
+    grid-template-columns: minmax(0, 1fr) minmax(128px, 44%);
     margin-bottom: 20px;
   }
-  .tools select {
+  .tools .picker {
     width: 100%;
-    max-width: none;
-    min-width: 0;
   }
-  #filter {
+  .filterPicker {
     display: block;
   }
   .filters {
@@ -761,7 +772,7 @@ dialog:has(.analysis) #close {
   .analysis :is(#editSource, #skipGrok, summary),
   .returnLinks > *,
   .links > *,
-  .tools :is(select, #search),
+  .tools :is(.pickerButton, #search),
   .actions #analyze {
     min-height: 44px;
   }
@@ -860,7 +871,8 @@ pre {
   .actions {
     gap: 8px;
   }
-  .brand svg {
+  .brand svg,
+  .github span {
     display: none;
   }
 }

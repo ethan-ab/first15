@@ -26,7 +26,7 @@ const dateLabel = (date) =>
 const runtime = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const number = (n) => n.toLocaleString("en-US");
 const external = 'target="_blank" rel="noopener noreferrer"';
-const actions = `<a class="github" href="${repo}" ${external}>GitHub ↗</a>
+const actions = `<a class="github" href="${repo}" ${external}>GitHub<span aria-hidden="true">↗</span></a>
 <button id="analyze" class="boxed">+ Analyze<span> a launch</span></button>`;
 const collections = new Map([
   ["#videos", "Videos"],
@@ -233,7 +233,11 @@ function updateLibrary(reset = true) {
   if (order !== "featured") results.sort(sorters[order]);
   const pages = Math.ceil(results.length / pageSize);
   el("#total").textContent = number(results.length);
-  el("#filter").value = filter;
+  const filterSelect = el("#filter");
+  if (filterSelect.value !== filter) {
+    filterSelect.value = filter;
+    syncPicker(filterSelect);
+  }
   el("#cards").innerHTML = results
     .slice(page * pageSize, (page + 1) * pageSize)
     .map(card)
@@ -254,17 +258,17 @@ function library() {
   document.title = "LaunchReplay — Launch library";
   el(".library").innerHTML = `<div class="toolbar">
  <div><h1>Launch library <span id="total" aria-live="polite"></span></h1><div id="rangeInfo"></div></div>
- <div class="tools"><input type="search" aria-label="Search launches or handles" id="search" placeholder="Search launches">
- <select id="filter" aria-label="Filter launches">${Object.keys(filters)
+ <div class="tools"><input type="search" aria-label="Search launches or handles" id="search" placeholder="Search">
+ <div class="picker filterPicker"><select id="filter" aria-label="Filter launches">${Object.keys(filters)
    .map((label) => `<option value="${label}">${label === "All" ? "All launches" : label}</option>`)
-   .join("")}</select>
- <select id="period" aria-label="Period">${Object.keys(periods)
+   .join("")}</select></div>
+ <div class="picker"><select id="period" aria-label="Period">${Object.keys(periods)
    .map((p) => `<option>${p}</option>`)
-   .join("")}</select>
- <select id="sort" aria-label="Sort launches">
+   .join("")}</select></div>
+ <div class="picker"><select id="sort" aria-label="Sort launches">
  <option value="featured">Featured</option><option value="latest">Newest first</option>
  <option value="views">Most views</option><option value="quotes">Most quotes</option>
- <option value="rate">Top quote rate</option></select></div></div>
+ <option value="rate">Top quote rate</option></select></div></div></div>
  <div class="filters" role="group" aria-label="Filter launches">${Object.keys(filters)
    .map((label) => `<button>${label}</button>`)
    .join("")}</div>
@@ -274,6 +278,7 @@ function library() {
  <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Replays show sampled quotes and may miss earlier posts.</footer>`;
   el("#period").value = period;
   el("#sort").value = order;
+  installPickers(active.signal);
   el("#search").value = query;
   el("#search").oninput = (e) => {
     query = e.target.value;
@@ -313,6 +318,8 @@ function library() {
     query = el("#search").value = "";
     period = el("#period").value = "Last 3 months";
     order = el("#sort").value = "featured";
+    syncPicker(el("#period"));
+    syncPicker(el("#sort"));
     updateLibrary();
     el("#search").focus();
   };
@@ -409,12 +416,15 @@ function frame() {
   host.append(dialog);
   el("#close").textContent = "×";
   el("#close").onclick = () => dialog.close();
+  const events = new AbortController();
   active = {
+    signal: events.signal,
     show(html) {
       el("#detail").innerHTML = html;
       dialog.showModal();
     },
     dispose() {
+      events.abort();
       if (dialog.open) dialog.close();
     },
   };
