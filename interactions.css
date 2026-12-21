@@ -7,7 +7,7 @@ th button,
   position: relative;
 }
 
-:is(#info, #close, #speed, #windows button, .save:not(.boxed), th button, .detailActions a)::before {
+:is(#info, #close, #speed, #export, #windows button, .save:not(.boxed), th button, .detailActions a)::before {
   content: "";
   position: absolute;
   inset: 50% auto auto 50%;
@@ -28,12 +28,21 @@ th button::before {
   height: 44px;
 }
 
-/* The zoom group is absolutely positioned and clips its children. */
+/* Use the space between portraits as part of the target. Keep the visual scale tied to views. */
+.node:not(.root)::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  clip-path: circle(50%);
+}
+#viewport:not(.zoomed) { touch-action: pan-y pinch-zoom; }
+
 @media (any-pointer: coarse) {
   #zoom button {
     width: 44px;
     height: 44px;
   }
+  .listHead .boxed { min-height: 44px; }
 }
 
 #zoom button:focus-visible,
@@ -85,12 +94,27 @@ body .node.hot img {
         color 120ms ease;
     }
 
-    body.pointer :is(button:enabled, a):not(:focus-visible):active {
+    body.pointer :is(button:enabled, a):not(:focus-visible, .watch, .launchCard, .gifToggle, .excerpt, .profile, .who):active {
       transform: scale(0.98);
     }
 
     body.pointer .node.hot img {
       transform: scale(1.05);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    body.pointer dialog:not([open]) {
+      opacity: 0;
+      transition: opacity 150ms ease, display 150ms allow-discrete, overlay 150ms allow-discrete;
+    }
+    body.pointer dialog::backdrop {
+      transition: opacity 150ms ease, display 150ms allow-discrete, overlay 150ms allow-discrete;
+    }
+    body.pointer dialog:not([open])::backdrop { opacity: 0; }
+    @starting-style {
+      body.pointer dialog[open]::backdrop { opacity: 0; }
     }
   }
 }

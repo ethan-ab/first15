@@ -398,6 +398,7 @@ aside {
   border-top: 1px solid #323337;
 }
 #player {
+  order: 1;
   gap: 20px;
   padding: 22px 26px;
   border-top: 1px solid var(--line);
@@ -736,7 +737,7 @@ dialog:has(#detailTitle.profile) {
   padding: 24px 3vw;
 }
 .listHead {
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 20px;
@@ -822,11 +823,24 @@ dialog:has(#detailTitle.profile) {
 .listHead button[aria-pressed="true"] {
   color: var(--lime);
   border-color: #617255;
+  background-color: #c0fa800d;
+}
+#clearWindow {
+  font-variant-numeric: tabular-nums;
+  background: #22252a;
+  color: #ebedf0;
+}
+tbody tr[data-open] {
+  cursor: pointer;
 }
 @media (max-width: 680px) {
   .listHead input[type="search"] {
     width: 100%;
+    font-size: 16px;
   }
+  .listHead { gap: 8px; }
+  .listHead h2 { flex-basis: 100%; }
+  .listHead .boxed { padding: 8px 10px; }
 }
 input[type="search"] {
   border: 1px solid #3b3d42;
@@ -1152,8 +1166,8 @@ td:nth-child(5) {
     bottom: 8px;
   }
   #zoom button {
-    width: 28px;
-    height: 28px;
+    width: 38px;
+    height: 38px;
   }
   #zoom button + button {
     border: 0;
@@ -1166,8 +1180,8 @@ td:nth-child(5) {
     gap: 12px;
   }
   #play {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
   #speed {
     width: 38px;

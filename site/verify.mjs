@@ -5,20 +5,48 @@ import { postMedia } from "../lib/media.mjs";
 // Public links only. Ignore model-written handles, metrics, relationship claims and timestamps.
 export function postLink(value) {
   const match =
-    /^https:\/\/(?:www\.)?(?:x|twitter)\.com\/(\w{1,15})\/status\/(\d{15,20})\/?(?:[?#].*)?$/i.exec(
+    /^(?:https:\/\/)?(?:www\.)?(?:x|twitter)\.com\/(\w{1,15})\/status\/(\d{15,20})\/?(?:[?#].*)?$/i.exec(
       value.trim(),
     );
   return (
     match && { handle: match[1], id: match[2], url: "https://x.com/" + match[1] + "/status/" + match[2] }
   );
 }
+export function quoteBatch(value, original, existing = []) {
+  const ids = new Map();
+  const links = /(?:^|[\s([<>"'\x60])(?:https:\/\/)?(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{15,20})(?!\w)/gi;
+  for (const [url, id] of value.matchAll(links))
+    if (id !== original) ids.set(id, "https://" + url.slice(url.search(/(?:x|twitter)\.com\//i)));
+  const found = ids.size;
+  for (const quote of existing) ids.delete(quote.id);
+  if (found && !ids.size) throw Error("These posts are already in the replay. Paste new quote links.");
+  if (!ids.size) throw Error("Paste direct X quote links from Grok or X.");
+  const rest = [...ids.values()].slice(25);
+  return { ids: [...ids.keys()].slice(0, 25), remaining: rest.length, rest, known: found - ids.size };
+}
 export function quoteIds(value, original) {
-  const urls =
-    value.match(/https:\/\/(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/\d{15,20}(?![\w])/gi) || [];
-  const ids = [...new Set(urls.map((url) => postLink(url).id).filter((id) => id !== original))];
-  if (!ids.length) throw Error("Paste direct X quote links from Grok or X.");
-  if (ids.length > 25) throw Error("Check up to 25 unique links at a time.");
-  return ids;
+  const batch = quoteBatch(value, original);
+  if (batch.remaining) throw Error("Check up to 25 unique links at a time.");
+  return batch.ids;
+}
+
+export function extendReplay(base, result) {
+  if (base.launch.id !== result.launch.id ||
+      base.launch.handle.toLowerCase() !== result.launch.handle.toLowerCase())
+    throw Error("The verified launch author has changed. Check the original post.");
+  const posts = new Map(base.quotes.map((q) => [q.id, q]));
+  for (const q of result.quotes) {
+    if (q.quotedId !== base.launch.id) throw Error("Quote belongs to another launch.");
+    if (!posts.has(q.id)) posts.set(q.id, q);
+  }
+  return {
+    ...base,
+    added: (base.added || 0) + posts.size - base.quotes.length,
+    avatars: { ...base.avatars, ...result.avatars },
+    poster: result.poster || base.poster,
+    video: result.video || base.video,
+    quotes: [...posts.values()].sort((a, b) => a.delay - b.delay || a.id.localeCompare(b.id)),
+  };
 }
 
 // Public, reviewed directories shared by replay snapshots and live verification.
