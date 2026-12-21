@@ -1,0 +1,14 @@
+.DS_Store
+.paradev/
+.env*
+node_modules/
+dist/
+reports/
+*.tgz
+*.html
+!lib/template.html
+avatars/
+data.js
+previews/
+*.local.json
+coverage/

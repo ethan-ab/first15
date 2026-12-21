@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>First15</title>
+    <!-- styles -->
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 30" width="33" fill="currentColor" aria-hidden="true">
+          <path d="M1 27 12 3h7L8 27zm10 0L22 3h7L18 27zm10 0 7.5-16.5h7L28 27z" /></svg
+        >First15
+      </div>
+      <nav>
+        <button data-tab="map" aria-current="page"><i data-icon="map"></i>Launch map</button>
+        <button data-tab="creators"><i data-icon="users"></i>Creators</button>
+        <button data-tab="saved"><i data-icon="save"></i>Saved <b id="count" hidden>0</b></button>
+      </nav>
+      <div class="actions">
+        <button id="info" title="About this report">
+          <i data-icon="info"></i><span>About this report</span>
+        </button>
+        <button class="boxed" id="export"><i data-icon="download"></i>Export CSV</button>
+      </div>
+    </header>
+    <section class="summary">
+      <div id="brandImage"></div>
+      <div>
+        <h1></h1>
+        <div class="meta"></div>
+      </div>
+      <div class="stats">
+        <div><small>Creators</small><strong id="total"></strong></div>
+        <div><small>Quote views</small><strong id="views"></strong></div>
+        <div><small>Quote likes</small><strong id="likes"></strong></div>
+      </div>
+    </section>
+    <main>
+      <section id="mapPane">
+        <div id="canvas">
+          <div id="windows" aria-label="Jump to time after launch"></div>
+          <span class="key">Larger portraits · More views</span>
+          <div id="viewport"><div id="scene"></div></div>
+          <div id="zoom">
+            <button title="Zoom in" id="plus"><i data-icon="plus"></i></button>
+            <button title="Zoom out" id="minus"><i data-icon="minus"></i></button>
+            <button title="Fit map" id="fit"><i data-icon="fit"></i></button>
+          </div>
+        </div>
+        <section id="player" aria-label="Launch replay">
+          <button id="play" title="Play replay"></button>
+          <div class="time"><small>Launch replay</small><output></output></div>
+          <div id="track">
+            <div id="events"></div>
+            <input type="range" min="0" aria-label="Seconds since launch" />
+            <div id="ticks"></div>
+          </div>
+          <button id="speed" class="boxed" title="Change playback speed">1×</button>
+        </section>
+      </section>
+      <aside>
+        <div class="feedHead">
+          <h2>Quote posts <b id="results"></b></h2>
+          <label
+            ><i data-icon="sort"></i><span id="sortText">Most viewed</span>
+            <select id="sort" aria-label="Sort quotes">
+              <option value="views">Most viewed</option>
+              <option value="likes">Most liked</option>
+              <option value="delay">Earliest</option>
+              <option value="latest">Latest</option>
+            </select>
+          </label>
+        </div>
+        <div id="feed"></div>
+      </aside>
+    </main>
+    <section id="list" hidden>
+      <div class="listHead">
+        <h2>Creators</h2>
+        <input placeholder="Search creators" type="search" aria-label="Search creators" />
+      </div>
+      <div id="table"></div>
+    </section>
+    <dialog aria-labelledby="detailTitle">
+      <button id="close" title="Close"><i data-icon="close"></i></button>
+      <div id="detail"></div>
+    </dialog>
+    <!-- scripts -->
+  </body>
+</html>

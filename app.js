@@ -1,0 +1,601 @@
+function mountReport({ launch, quotes, demo, avatars = {} }) {
+  const events = new AbortController();
+  function listen(type, handler) {
+    document.addEventListener(type, handler, { signal: events.signal });
+  }
+  const $ = (selector) => document.querySelector(selector);
+  listen("pointerdown", () => document.body.classList.add("pointer"));
+  listen("keydown", () => document.body.classList.remove("pointer"));
+  const paths = {
+    map: "M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M2 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M16 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M11 7l-4.5 7.5 M13 7l4.5 7.5 M8 17h8",
+    users:
+      "M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M6 6.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0 M16 3.5a3.5 3.5 0 0 1 0 6.5 M18 14q4 1 3.5 6",
+    save: "M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5-7 5z",
+    download: "M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+    external: "M6 18 18 6M6 6h12v12",
+    info: "M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M12 16v-5m0-4v.4",
+    plus: "M5 12h14M12 5v14",
+    minus: "M5 12h14",
+    close: "M5 5l14 14m0-14L5 19",
+    fit: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+    sort: "M8 20V4L4 8M16 4v16l4-4",
+    views: "M4 20v-6m5 6V4m5 16V9m5 11v-8",
+    likes: "M12 21C-8 9 6-2 12 7c6-9 20 2 0 14z",
+    play: "M6 4v16l13-8z",
+    pause: "M6 4h3v16H6zM15 4h3v16h-3z",
+    x: "M3 3h5l13 18h-5z M3 21l7.5-8.5M21 3l-7.5 8.5",
+  };
+  function icon(key) {
+    return (
+      '<i><svg viewBox="0 0 24 24" fill="' +
+      (["play", "pause"].includes(key) ? "currentColor" : "none") +
+      '" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+      paths[key] +
+      '"/></svg></i>'
+    );
+  }
+  document.querySelectorAll("[data-icon]").forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
+  const badge =
+    '<svg viewBox="0 0 24 24" aria-label="Verified"><path fill="currentColor" d="M12 0l3 2 4 .5 1.5 3.6L23 9l-.8 3.5.5 3.5-3 2.2L18 22l-3.5-.2L12 24l-3-2-3.7-.3-1.6-3.5L1 16l.7-4L1 8l3-2 1.4-3.5L9 2z"/><path d="M7 12l3 3 7-7" stroke="#111" stroke-width="2.4" fill="none"/></svg>';
+  const esc = (s) =>
+    String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
+  const fmt = (n) => n.toLocaleString("en-US");
+  const clock = (s) =>
+    "+" +
+    (s >= 3600 ? Math.floor(s / 3600) + ":" : "") +
+    [Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  const short = (s) =>
+    s === 0
+      ? "0"
+      : s >= 86400
+        ? (s / 86400).toFixed(1) + "d"
+        : s >= 36000 || s % 3600 === 0
+          ? Math.round(s / 3600) + "h"
+          : s >= 60
+            ? Math.round(s / 60) + "m"
+            : s + "s";
+  const link = (q) => "https://x.com/" + q.handle + "/status/" + q.id;
+  const portrait = (q) => {
+    if (Object.hasOwn(avatars, q.handle))
+      return '<img draggable="false" alt="" src="' + avatars[q.handle] + '">';
+    const initials = q.handle.slice(0, 2).toUpperCase();
+    const hue = Array.from(q.handle).reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 0);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="hsl(${hue},23%,27%)"/><text x="50" y="64" text-anchor="middle" fill="white" font-size="40" font-weight="550" font-family="sans-serif">${initials}</text></svg>`;
+    return '<img draggable="false" alt="" src="data:image/svg+xml,' + encodeURIComponent(svg) + '">';
+  };
+  const title = launch.title || launch.name || "@" + launch.handle;
+  document.title = "First15 — " + title;
+  $("#brandImage").innerHTML = portrait(launch);
+  $("h1").innerHTML = demo
+    ? esc(title)
+    : `<a href="${link(launch)}" target="_blank" rel="noopener">${esc(title)} ${icon("external")}</a>`;
+  const date = Date.parse(launch.createdAt);
+  $(".meta").innerHTML =
+    icon("x") +
+    "@" +
+    launch.handle +
+    (Number.isFinite(date)
+      ? " · " + new Date(date).toISOString().slice(0, 16).replace("T", " ") + " UTC"
+      : "") +
+    (demo ? " · Fictional demo" : "");
+  const key = (q) => q.handle.toLowerCase();
+  const launchStats = [
+    ["views", "Post views"],
+    ["likes", "Post likes"],
+    ["quoteCount", "Reported quotes"],
+  ]
+    .filter(([field]) => Number.isSafeInteger(launch[field]))
+    .map(([field, label]) => `<div><small>${label}</small>${fmt(launch[field])}</div>`)
+    .join("");
+  const originalPost = `<div class="original">${profile(launch)}<p>${esc(launch.body)}</p>
+   ${launchStats ? '<div class="figures">' + launchStats + "</div>" : ""}
+   ${demo ? "" : '<a class="boxed" href="' + link(launch) + '" target="_blank" rel="noopener">View on X ' + icon("external") + "</a>"}</div>`;
+  quotes.forEach((q, i) => {
+    q.i = i;
+  });
+  const maxViews = Math.max(1, ...quotes.map((q) => q.views));
+  const excerpt = (q) =>
+    esc(
+      q.body
+        .replace(/https?:\/\/\S+/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+  const storageKey = "first15:" + (demo ? "demo:" : "") + launch.id + ":";
+  const notes = new Map(),
+    saved = new Set();
+  const creators = new Set(quotes.map(key));
+  try {
+    for (const [k, n] of JSON.parse(localStorage.getItem(storageKey + "notes") || "[]"))
+      if (creators.has(k) && typeof n === "string") notes.set(k, n);
+    for (const k of JSON.parse(localStorage.getItem(storageKey + "saved") || "[]"))
+      if (creators.has(k)) saved.add(k);
+  } catch {}
+  const last = quotes.at(-1)?.delay ?? 0;
+  const duration = Math.max(60, Math.ceil(last / 60) * 60);
+  const presets = [900, 1800, 3600].filter((s) => s < duration);
+  const rings =
+    duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
+  $("#windows").innerHTML = [...presets, duration]
+    .map((s) => `<button data-jump="${s}">${s === duration ? "All" : short(s)}</button>`)
+    .join("");
+  $("#windows").hidden = !presets.length;
+  $("#track input").max = duration;
+  for (const el of document.querySelectorAll("#track input,#play,#speed")) el.disabled = !quotes.length;
+  let tab = "map",
+    seconds = duration,
+    speed = 1,
+    timer,
+    zoom = 1,
+    panX = 0,
+    panY = 0;
+  const dialog = $("dialog"),
+    range = $("#track input"),
+    scene = $("#scene"),
+    feed = $("#feed");
+  function visible() {
+    const sort = $("#sort").value;
+    return quotes
+      .filter((q) => q.delay <= seconds)
+      .sort((a, b) =>
+        sort === "delay" ? a.delay - b.delay : sort === "latest" ? b.delay - a.delay : b[sort] - a[sort],
+      );
+  }
+  function profile(q) {
+    return (
+      portrait(q) +
+      '<div><div class="name">' +
+      esc(q.name) +
+      (q.verified ? badge : "") +
+      "</div><small>@" +
+      q.handle +
+      "</small></div>"
+    );
+  }
+  function metrics(q) {
+    return (
+      '<div class="bottom">' +
+      '<span title="Time after launch">' +
+      clock(q.delay) +
+      '</span><span title="Views">' +
+      icon("views") +
+      fmt(q.views) +
+      '</span><span title="Likes">' +
+      icon("likes") +
+      fmt(q.likes) +
+      "</span></div>"
+    );
+  }
+  function saveButton(q, full = false) {
+    const on = saved.has(key(q));
+    return `<button class="save${full ? " boxed" : ""}" data-save="${q.i}" aria-pressed="${on}" title="${on ? "Unsave" : "Save"} @${q.handle}">${icon("save")}${full ? "<span>" + (on ? "Saved" : "Save creator") + "</span>" : ""}</button>`;
+  }
+  function showCount() {
+    $("#count").textContent = saved.size;
+    $("#count").hidden = !saved.size;
+  }
+  function persist(q) {
+    if (saved.has(key(q))) saved.delete(key(q));
+    else saved.add(key(q));
+    try {
+      localStorage.setItem(storageKey + "saved", JSON.stringify([...saved]));
+    } catch {
+      $("#info span").textContent = "Temporary bookmarks";
+    }
+    showCount();
+    document.querySelectorAll("[data-save]").forEach((el) => {
+      if (key(quotes[el.dataset.save]) !== key(q)) return;
+      el.setAttribute("aria-pressed", saved.has(key(q)));
+      if (el.querySelector("span"))
+        el.querySelector("span").textContent = saved.has(key(q)) ? "Saved" : "Save creator";
+      el.title = (saved.has(key(q)) ? "Unsave" : "Save") + " @" + q.handle;
+    });
+    if (dialog.open && $("#noteArea")) $("#noteArea").hidden = !saved.has(key(q));
+    if (tab !== "map") renderTable();
+  }
+  function show(html) {
+    stop();
+    $("#detail").innerHTML = html;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  function inspect(q) {
+    const original = q === launch;
+    show(`<div class="profile" id="detailTitle">${profile(q)}</div>
+  ${
+    original
+      ? launchStats
+        ? '<div class="figures">' + launchStats + "</div>"
+        : ""
+      : `<div class="figures">
+    <div><small>Followers</small>${fmt(q.followers)}</div>
+    <div><small>Views</small>${fmt(q.views)}</div>
+    <div><small>Likes</small>${fmt(q.likes)}</div>
+    <div><small>After launch</small>${clock(q.delay)}</div></div>`
+  }
+  <p>${esc(q.body)}</p>
+  <div class="detailActions">${original ? "" : saveButton(q, true)}
+  ${demo ? "" : `<a href="${link(q)}" target="_blank" rel="noopener">View on X ${icon("external")}</a>`}</div>
+  ${
+    original
+      ? ""
+      : `<div id="noteArea" ${saved.has(key(q)) ? "" : "hidden"}>
+    <label for="notes">Private note</label>
+    <textarea id="notes" rows="3" maxlength="800" placeholder="Why would you reach out to ${esc(q.name.split(" ")[0])}?">${esc(notes.get(key(q)) || "")}</textarea>
+    <small id="status">Stored in this browser</small>
+  </div>`
+  }`);
+    if (!original)
+      $("#notes").oninput = (e) => {
+        notes.set(key(q), e.target.value);
+        try {
+          localStorage.setItem(storageKey + "notes", JSON.stringify([...notes]));
+          $("#status").textContent = "Saved in this browser";
+        } catch {
+          $("#status").textContent = "Temporary note · Storage unavailable";
+        }
+        if (tab === "saved") renderTable();
+      };
+  }
+  $("#close").onclick = () => dialog.close();
+  dialog.addEventListener("click", (e) => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      dialog.close();
+  });
+  $("#info").onclick = () =>
+    show(`<h2 id="detailTitle">About this report</h2>
+<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This snapshot may omit quotes. Each portrait represents a post, and size reflects its views. A creator may post more than once.</p>
+<p>The rings estimate time after launch. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts.</p>
+<p>Views and likes are snapshot counts, not a time series. Missing X metrics may appear as zero. A quote alone doesn’t establish a partnership.</p>
+<p>Replay covers ${short(duration)} in about 25 seconds at 1×. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
+  function highlight(i) {
+    document.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
+    if (i != null)
+      document.querySelectorAll('[data-id="' + i + '"]').forEach((el) => el.classList.add("hot"));
+  }
+  let feedLimit = 100;
+  function renderFeed(rows) {
+    $("#results").textContent = rows.length;
+    feed.innerHTML =
+      rows
+        .slice(0, feedLimit)
+        .map(
+          (q) =>
+            '<article data-id="' +
+            q.i +
+            '"><button class="who" data-open="' +
+            q.i +
+            '">' +
+            profile(q) +
+            "</button>" +
+            saveButton(q) +
+            "<p>" +
+            excerpt(q) +
+            "</p>" +
+            metrics(q) +
+            "</article>",
+        )
+        .join("") ||
+      (quotes.length
+        ? `<div class="empty">First quote at ${clock(quotes[0].delay)}.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to first quote</button></div>`
+        : '<div class="empty">No direct quote posts in this snapshot.</div>');
+    if (rows.length > feedLimit) {
+      const more = document.createElement("button");
+      more.className = "boxed more";
+      more.textContent = "Show more posts";
+      more.onclick = () => {
+        stop();
+        const previous = feedLimit;
+        feedLimit += 100;
+        renderFeed(visible());
+        feed.querySelectorAll(".who")[previous]?.focus({ preventScroll: true });
+      };
+      feed.append(more);
+    }
+  }
+  listen("click", (e) => {
+    const save = e.target.closest("[data-save]");
+    if (save) return persist(quotes[save.dataset.save]);
+    const open = e.target.closest("[data-open],article");
+    if (open) inspect(quotes[open.dataset.open ?? open.dataset.id]);
+  });
+  for (const box of [scene, feed]) {
+    box.addEventListener("focusin", () => {
+      if (timer) stop();
+    });
+    box.onmouseover = (e) => {
+      if (matchMedia("(hover:hover) and (pointer:fine)").matches)
+        highlight(e.target.closest("[data-id]")?.dataset.id);
+    };
+    box.onmouseleave = () => highlight(null);
+    box.onfocusin = (e) => highlight(e.target.closest("[data-id]")?.dataset.id);
+    box.onfocusout = () => highlight(null);
+  }
+  // Stretch the first minutes so quotes around launch are legible.
+  const radius = (s) => Math.pow(s / duration, 0.44);
+  let positions = [],
+    bounds = "";
+  function drawMap(rows) {
+    if (!quotes.length) {
+      scene.innerHTML = originalPost;
+      $("#canvas").classList.add("summaryOnly");
+      return;
+    }
+    const w = scene.clientWidth,
+      h = scene.clientHeight;
+    const rx = w * 0.424,
+      ry = h * 0.422;
+    if (w + "x" + h !== bounds) {
+      bounds = w + "x" + h;
+      positions = layoutNodes(quotes.slice(0, 100), duration, w, h);
+    }
+    $(".key").textContent =
+      rows.length > 100 ? "First 100 posts · All posts in feed" : "Larger portraits · More views";
+    const marker = (m) => {
+      const f = radius(m);
+      const obstructed = positions.some(
+        (p) => Math.abs(p.x) < p.size / 2 + 24 && Math.abs(p.y + f * ry) < p.size / 2 + 12,
+      );
+      return `<ellipse rx="${f * rx}" ry="${f * ry}" fill="none" stroke="#313336" stroke-dasharray="3 5"/>
+    ${obstructed ? "" : `<text x="0" y="${-f * ry + 4}" text-anchor="middle" fill="#929599" stroke="#0c0d0e" stroke-width="8" paint-order="stroke">${short(m)}</text>`}`;
+    };
+    let lines = "",
+      nodes = "";
+    for (const q of rows) {
+      if (q.i >= positions.length) continue;
+      const { x, y, size, hideLabel } = positions[q.i];
+      lines += `<path class="wire" data-id="${q.i}" d="M0 0 L${x} ${y}" />`;
+      nodes += `<button class="node" data-id="${q.i}" data-open="${q.i}" aria-label="Read @${q.handle}, ${clock(q.delay)}, ${fmt(q.views)} views" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px);--size:${size}px">${portrait(q)}<span ${hideLabel ? "hidden" : ""}>@${q.handle}</span></button>`;
+    }
+    scene.innerHTML = `<svg aria-hidden="true"><g transform="translate(${w / 2} ${h / 2})">${rings.map(marker).join("")}${lines}</g></svg>${nodes}
+  <button class="node root" style="left:50%;top:50%" title="Original post">${portrait(launch)}<span>@${launch.handle}</span></button>`;
+    $(".root").onclick = () => inspect(launch);
+  }
+  const observer = new ResizeObserver(() => {
+    if (tab === "map") drawMap(visible());
+  });
+  observer.observe($("#viewport"));
+  function transform() {
+    scene.style.transform = "translate(" + panX + "px," + panY + "px) scale(" + zoom + ")";
+  }
+  $("#plus").onclick = () => {
+    zoom = Math.min(2.5, zoom + 0.25);
+    transform();
+  };
+  $("#minus").onclick = () => {
+    zoom = Math.max(0.5, zoom - 0.25);
+    transform();
+  };
+  $("#fit").onclick = () => {
+    zoom = 1;
+    panX = panY = 0;
+    transform();
+  };
+  const viewport = $("#viewport");
+  viewport.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("button")) return;
+    viewport.setPointerCapture(e.pointerId);
+    const x = e.clientX - panX,
+      y = e.clientY - panY;
+    viewport.onpointermove = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      panX = ev.clientX - x;
+      panY = ev.clientY - y;
+      transform();
+    };
+  };
+  viewport.onlostpointercapture = () => (viewport.onpointermove = null);
+  function renderTimeline() {
+    const bins = Array(40).fill(0);
+    for (const q of quotes) bins[Math.min(39, Math.floor((q.delay * 40) / duration))]++;
+    const peak = Math.max(1, ...bins);
+    $("#events").innerHTML = bins
+      .map((n, i) =>
+        n
+          ? `<span style="left:${(i + 0.5) * 2.5}%;height:${4 + (28 * n) / peak}px" data-time="${Math.min(duration, ((i + 0.5) * duration) / 40)}"></span>`
+          : "",
+      )
+      .join("");
+    $("#ticks").innerHTML = Array.from(
+      { length: 6 },
+      (_, i) => `<span style="left:${i * 20}%">${short(Math.round((i * duration) / 5))}</span>`,
+    ).join("");
+  }
+  function update(force = false) {
+    $("output").textContent = clock(seconds);
+    document
+      .querySelectorAll("#windows button")
+      .forEach((el) => el.setAttribute("aria-pressed", Number(el.dataset.jump) === seconds));
+    range.value = seconds;
+    range.setAttribute("aria-valuetext", clock(seconds));
+    $("#track").style.setProperty("--progress", (seconds * 100) / duration + "%");
+    document
+      .querySelectorAll("[data-time]")
+      .forEach((el) => el.classList.toggle("future", Number(el.dataset.time) > seconds));
+    const seen = Number($("#results").textContent);
+    if (
+      !force &&
+      (!seen || quotes[seen - 1].delay <= seconds) &&
+      (seen === quotes.length || quotes[seen].delay > seconds)
+    )
+      return;
+    const rows = visible();
+    renderTotals(rows);
+    renderFeed(rows);
+    drawMap(rows);
+  }
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    $("#play").innerHTML = icon("play");
+    $("#play").title = "Play replay";
+  }
+  $("#play").onclick = () => {
+    if (timer) return stop();
+    if (seconds === duration) {
+      seconds = 0;
+      update();
+    }
+    $("#play").innerHTML = icon("pause");
+    $("#play").title = "Pause replay";
+    let cursor = seconds;
+    timer = setInterval(() => {
+      cursor += (duration * speed) / 500;
+      seconds = Math.min(duration, Math.round(cursor));
+      update();
+      if (seconds === duration) stop();
+    }, 50);
+  };
+  $("#speed").onclick = (e) => {
+    speed = speed === 4 ? 1 : speed * 2;
+    e.currentTarget.textContent = speed + "×";
+  };
+  range.oninput = () => {
+    stop();
+    seconds = Number(range.value);
+    update();
+  };
+  $("#sort").onchange = (e) => {
+    feedLimit = 100;
+    $("#sortText").textContent = e.target.selectedOptions[0].textContent;
+    renderFeed(visible());
+    feed.scrollTop = 0;
+  };
+  listen("click", (e) => {
+    const jump = e.target.closest("[data-jump]");
+    if (!jump) return;
+    stop();
+    seconds = Number(jump.dataset.jump);
+    update();
+    feed.scrollTop = 0;
+  });
+  const search = $("[type=search]");
+  function renderTotals(rows) {
+    $("#total").textContent = new Set(rows.map(key)).size;
+    for (const key of ["views", "likes"])
+      $("#" + key).textContent = fmt(rows.reduce((acc, q) => acc + q[key], 0));
+    $("#export").disabled = !rows.length;
+    if (!quotes.length) for (const id of ["total", "views", "likes"]) $("#" + id).textContent = "—";
+  }
+  let order = "views",
+    dir = -1;
+  function tableRows() {
+    const term = search.value.toLowerCase().trim().replace(/^@/, "");
+    return quotes
+      .filter(
+        (q) =>
+          (tab === "creators" || saved.has(key(q))) && (q.name + " " + q.handle).toLowerCase().includes(term),
+      )
+      .sort((a, b) => dir * (a[order] - b[order]));
+  }
+  function renderTable() {
+    const rows = tableRows();
+    renderTotals(rows);
+    const shortlist = tab === "saved";
+    $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
+    const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
+    const focus = $("#table").contains(document.activeElement) ? document.activeElement?.dataset.save : null;
+    $("#table").innerHTML = rows.length
+      ? `<table>
+    <thead><tr><th>Creator</th><th>${shortlist ? "Private note" : "Quote post"}</th>
+      ${Object.entries(labels)
+        .map(
+          ([k, label]) =>
+            `<th aria-sort="${order === k ? (dir === 1 ? "ascending" : "descending") : "none"}"><button data-sort="${k}">${label}${order === k ? (dir === 1 ? " ↑" : " ↓") : ""}</button></th>`,
+        )
+        .join("")}
+      <th aria-label="Bookmark"></th></tr></thead>
+    <tbody>${rows
+      .map(
+        (q) => `<tr>
+      <td><button class="profile" data-open="${q.i}">${profile(q)}</button></td>
+      <td><button class="excerpt" data-open="${q.i}">${shortlist ? (notes.get(key(q)) ? esc(notes.get(key(q))) : "<small>+ Add note</small>") : excerpt(q)}</button></td>
+      <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
+      <td><span class="meter"><i style="width:${(100 * q.views) / maxViews}%"></i></span>${fmt(q.views)}</td>
+      <td>${fmt(q.likes)}</td><td>${saveButton(q)}</td></tr>`,
+      )
+      .join("")}</tbody></table>`
+      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
+    if ($("#browse")) $("#browse").onclick = () => $('[data-tab="creators"]').click();
+    if (focus != null)
+      (
+        $("#table").querySelector('[data-save="' + focus + '"]') ||
+        $("#table .save") ||
+        $("#browse") ||
+        search
+      ).focus({ preventScroll: true });
+  }
+  search.oninput = renderTable;
+  $("#table").onclick = (e) => {
+    const key = e.target.dataset.sort;
+    if (key) {
+      dir = order === key ? -dir : key === "delay" ? 1 : -1;
+      order = key;
+      renderTable();
+      $('[data-sort="' + key + '"]').focus({ preventScroll: true });
+    }
+  };
+  document.querySelectorAll("[data-tab]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        if (tab === el.dataset.tab) return;
+        stop();
+        tab = el.dataset.tab;
+        $("#export").lastChild.textContent = tab === "saved" ? "CSV with notes" : "Export CSV";
+        $("nav [aria-current]").removeAttribute("aria-current");
+        el.setAttribute("aria-current", "page");
+        $("main").hidden = tab !== "map";
+        $("#list").hidden = tab === "map";
+        if (tab === "map") update(true);
+        else {
+          search.value = "";
+          renderTable();
+        }
+      }),
+  );
+  $("#export").onclick = () => {
+    const rows = tab === "map" ? visible() : tableRows();
+    const csv = [
+      "Creator,Followers,Quote views,Likes,Delay in seconds,Post" + (tab === "saved" ? ",Private note" : ""),
+      ...rows.map((q) => {
+        const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
+        if (tab === "saved") {
+          const note = (notes.get(key(q)) || "").replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""');
+          columns.push('"' + note + '"');
+        }
+        return columns.join(",");
+      }),
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "first15-" + launch.handle + "-" + tab + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  showCount();
+  if (!quotes.length) {
+    $("#player").hidden = true;
+    $(".feedHead label").hidden = true;
+    $("#results").hidden = true;
+  }
+  renderTimeline();
+  stop();
+  update(true);
+  return {
+    show,
+    stop,
+    dispose() {
+      stop();
+      observer.disconnect();
+      events.abort();
+      if (dialog.open) dialog.close();
+    },
+  };
+}

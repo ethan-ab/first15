@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "First15 local import",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["launch", "quotes"],
+  "properties": {
+    "demo": { "type": "boolean" },
+    "launch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "handle", "name", "body"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "handle": { "$ref": "#/$defs/handle" },
+        "name": { "type": "string" },
+        "body": { "type": "string" },
+        "views": { "$ref": "#/$defs/count" },
+        "likes": { "$ref": "#/$defs/count" },
+        "quoteCount": { "$ref": "#/$defs/count" },
+        "title": { "type": "string" },
+        "createdAt": { "type": "string" }
+      }
+    },
+    "quotes": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "handle", "name", "body", "delay", "likes", "views", "followers"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "handle": { "$ref": "#/$defs/handle" },
+          "name": { "type": "string" },
+          "body": { "type": "string" },
+          "delay": { "$ref": "#/$defs/count", "description": "Seconds since launch." },
+          "likes": { "$ref": "#/$defs/count" },
+          "views": { "$ref": "#/$defs/count" },
+          "followers": { "$ref": "#/$defs/count" },
+          "verified": { "type": "boolean" },
+          "quotedId": { "$ref": "#/$defs/id", "description": "ID of the directly quoted post." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[0-9]{1,22}$" },
+    "handle": { "type": "string", "pattern": "^[a-zA-Z0-9_]{1,15}$" },
+    "count": { "type": "integer", "minimum": 0 }
+  }
+}

@@ -1,0 +1,96 @@
+/* Extend hit areas into existing gaps without moving labels or icons. */
+#windows button,
+td .save,
+#speed,
+th button,
+.detailActions a {
+  position: relative;
+}
+
+:is(#info, #close, #speed, #windows button, .save:not(.boxed), th button, .detailActions a)::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 100%;
+  min-width: 44px;
+  height: max(100%, 44px);
+}
+
+#windows button::before,
+th button::before {
+  min-width: 100%;
+}
+
+.feedHead select {
+  inset-block: 50% auto;
+  translate: 0 -50%;
+  height: 44px;
+}
+
+/* The zoom group is absolutely positioned and clips its children. */
+@media (any-pointer: coarse) {
+  #zoom button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+#zoom button:focus-visible,
+nav button:focus-visible {
+  outline-offset: -3px;
+}
+
+.node:focus-visible {
+  z-index: 3;
+  outline-offset: 7px;
+}
+
+#track:has(input:focus-visible),
+.feedHead label:has(select:focus-visible),
+textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+/* Replace the base press transform so keyboard and reduced-motion
+   interactions keep their geometry, including linked map highlights. */
+body :is(button, a):active,
+body .node.hot img {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #windows button:enabled:not([aria-pressed="true"]):hover,
+  .save:enabled:not([aria-pressed="true"]):hover {
+    color: white;
+    background-color: #ffffff0d;
+    border-radius: 6px;
+  }
+
+  #play:enabled:hover {
+    background-color: color-mix(in srgb, var(--lime), white 14%);
+  }
+
+  .detailActions a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body.pointer :is(button:enabled, a):not(:focus-visible) {
+      transition:
+        transform 130ms cubic-bezier(0.23, 1, 0.32, 1),
+        background-color 120ms ease,
+        color 120ms ease;
+    }
+
+    body.pointer :is(button:enabled, a):not(:focus-visible):active {
+      transform: scale(0.98);
+    }
+
+    body.pointer .node.hot img {
+      transform: scale(1.05);
+    }
+  }
+}
