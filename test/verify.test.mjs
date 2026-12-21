@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { connection, quoteIds, postLink, verifyLinks } from "../site/verify.mjs";
+import { connection, organizationFor, quoteIds, postLink, verifyLinks } from "../site/verify.mjs";
 const id = "2134967586010054736";
 const later = "2134971258278121910";
 const root = { id, author: { screen_name: "company" }, text: "launch" };
@@ -10,6 +10,90 @@ const q = {
   author: { screen_name: "creator", description: "Engineer at @company" },
   text: "check this out",
 };
+test("official accounts require the right organization and an exact account handle", () => {
+  const account = (screen_name) => ({ author: { screen_name, name: "OpenAI Developers" } });
+  const proof = connection(account("OpenAIDevs"), "openai");
+  assert.equal(proof.label, "Official account");
+  assert.match(proof.url, /^https:\/\/help\.openai\.com\//);
+  assert.equal(connection(account("OpenAIDevsNews"), "OpenAI").label, "Unknown");
+  assert.equal(connection(account("OpenAIDevs"), "another").label, "Unknown");
+  assert.equal(organizationFor({ handle: "chatGPTapp" }), "OpenAI");
+  assert.equal(organizationFor({ handle: "thsottiaux", id }), "thsottiaux");
+});
+test("bios support multiple clauses but reject praise, conflicting statements and partial handles", () => {
+  const bio = (description) => connection({ author: { description } }, "studio").label;
+  assert.equal(bio("Software engineer at @Studio · previously @example"), "Self-reported team");
+  assert.equal(bio("President & Co-Founder @studio"), "Self-reported team");
+  assert.equal(bio("Research @studio, prev @elsewhere"), "Self-reported team");
+  assert.equal(bio("Former engineer at @studio"), "Former team");
+  assert.equal(bio("I work at @studio; not affiliated with @studio"), "Unknown");
+  assert.equal(bio("Research @studioHQ"), "Unknown");
+  assert.equal(bio("Big fan of @studio"), "Unknown");
+  assert.equal(connection({ text: "Research @studio" }, "studio").label, "Unknown");
+});
+test("profile roles generalize across companies and preserve the original evidence", () => {
+  for (const [company, evidence, label] of [
+    ["Epochal", "Co-Founder & CEO of @epochal", "Self-reported team"],
+    ["ComfyUI", "CEO/Cofounder at @ComfyUI", "Self-reported team"],
+    ["Reflection_AI", "Co-Founder, President, @reflection_ai", "Self-reported team"],
+    ["GoogleDeepMind", "Staff Research Scientist @GoogleDeepMind", "Self-reported team"],
+    ["render", "Head of DX @render", "Self-reported team"],
+    ["Studio", "@Studio product manager", "Self-reported team"],
+    ["studio", "previously: principal engineer @Studio", "Former team"],
+    ["studio", "Former Sr. Designer @Studio", "Former team"],
+    ["elevenlabs", "Co-Founder & Research at ElevenLabs (@elevenlabs)", "Self-reported team"],
+    ["studio", "ex-CTO @studio", "Former team"],
+    ["krea_ai", "Creative Partner @krea_ai", "Creative partner"],
+    ["studio", "Helping build @studio", "Project contributor"],
+    ["studio", "Angel investor in @Studio", "Self-reported investor"],
+  ]) {
+    const author = { description: `Maker • ${evidence} | NYC` };
+    assert.deepEqual(connection({ author }, company), { source: "Profile", evidence, label });
+  }
+});
+test("quotes require direct role claims, preserve uncertainty and separate contributors from employees", () => {
+  for (const [text, label] of [
+    ["I’m a founding engineer at @Studio.", "Self-reported team"],
+    ["I work on product at @studio", "Self-reported team"],
+    ["I helped build @studio!", "Project contributor"],
+    ["I’m not affiliated with @studio.", "Denies affiliation"],
+    ["I’m an ambassador for @studio", "Self-reported ambassador"],
+    ["#ad — @studio", "Disclosed partnership"],
+  ]) {
+    assert.deepEqual(connection({ text }, "Studio"), { source: "Quote", evidence: text, label });
+  }
+  for (const text of [
+    "CEO at @studio",
+    "Building @studio",
+    "We should hire the team at @studio",
+    "They said “I work for @studio”",
+    "I’m a fan of @studio",
+    "I work on a plugin for @studio",
+    "I helped build @studio_clone",
+    "I work for @studio?",
+  ]) assert.equal(connection({ text }, "studio").label, "Unknown", text);
+  const author = { description: "Engineer at @studio" };
+  assert.equal(connection({ author, text: "I’m not affiliated with @Studio" }, "studio").label, "Unknown");
+});
+test("bios reject implied relationships, quoted speech and unrelated organizations", () => {
+  for (const description of [
+    "Fan & founder @studio",
+    "Building with @studio",
+    "Head of design at @studioteam",
+    "Former customer @studio",
+    "CEO @other & @studio",
+    "Seeking work at @studio",
+    "Not an engineer at @studio",
+    "Aspiring founder @studio",
+    "Founder of a plugin for @studio",
+    "CEO | @studio",
+    "CEO @studio | Former CEO @studio",
+    "I work at @studio | no affiliation with @studio",
+    "Founder of Other (@studio)",
+    "Someone said: I work at @studio",
+    "Engineer at @studio.example",
+  ]) assert.equal(connection({ author: { description } }, "studio").label, "Unknown", description);
+});
 test("only parse full X links and deduplicate by ID", () => {
   assert.equal(postLink("https://x.com/company/status/" + id + "?x=1").id, id);
   assert.equal(postLink("https://x.com.example.org/company/status/" + id), null);

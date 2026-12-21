@@ -5,10 +5,32 @@ import vm from "node:vm";
 import { catalog } from "../site/catalog.mjs";
 import { playground } from "../lib/report.mjs";
 import { normalize } from "../lib/normalize.mjs";
+import { organizationFor, reviewedConnection } from "../site/verify.mjs";
 
 const html = playground(catalog);
 const items = JSON.parse(html.split('id="catalog">')[1].split("</script>")[0]);
 const program = html.split("<script>")[1].split("</script>")[0];
+
+test("reviewed OpenAI affiliations are scoped to company, author and source evidence", () => {
+  for (const [id, expected] of [
+    ["2132557293476823050", ["OpenAIDevs", "annietma", "gdb", "steipete"]],
+    ["2104986027953930613", ["BorisMPower", "sama"]],
+  ]) {
+    const item = items.find((s) => s.launch.id === id);
+    const company = organizationFor(item.launch);
+    assert.equal(company, "OpenAI");
+    const found = [];
+    for (const quote of item.quotes) {
+      const proof = reviewedConnection(company, quote.handle, quote.name);
+      if (!proof) continue;
+      assert.match(proof.url, /^https:\/\//);
+      assert.equal(reviewedConnection("another", quote.handle, quote.name), undefined);
+      assert.equal(reviewedConnection(company, "unrelated", quote.name), undefined);
+      found.push(quote.handle);
+    }
+    assert.deepEqual(found.sort(), expected);
+  }
+});
 
 test("LaunchReplay library keeps its branded title and existing saved data namespace", () => {
   assert.match(html, /<title>LaunchReplay — Launch library<\/title>/);

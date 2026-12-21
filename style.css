@@ -687,6 +687,31 @@ body:not(.pointer) * {
 dialog::backdrop {
   background: #0009;
 }
+dialog:has(#detailTitle.profile) {
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  width: min(460px, 100% - 32px);
+  margin: auto 16px auto auto;
+  padding: 26px;
+  border: 1px solid #ffffff20;
+  border-radius: 16px;
+  box-shadow: 0 16px 64px #0007;
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  dialog:has(#detailTitle.profile) {
+    margin: auto auto max(10px, env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+    padding: 20px 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body.pointer dialog[open]:has(#detailTitle.profile) {
+      @starting-style {
+        transform: translateY(14px);
+      }
+    }
+  }
+}
 #close {
   position: absolute;
   top: 18px;
@@ -726,6 +751,7 @@ dialog::backdrop {
 .affLabel {
   margin: 6px 0 0;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 #coverage {
   margin: -7px 0 12px;
@@ -733,25 +759,59 @@ dialog::backdrop {
 #coverage:empty {
   display: none;
 }
-.affiliation {
-  border-block: 1px solid var(--line);
-  margin: 18px 0;
-  padding: 14px 0;
-  font-size: 14px;
+.profileLink {
+  max-width: calc(100% - 32px);
+  justify-content: start;
 }
-.affiliation strong {
-  display: block;
-  font-size: 14px;
-  color: #edeef0;
-  margin-bottom: 6px;
+.profileLink .profile {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.affiliation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+  margin-top: 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.affiliation span {
+  font-weight: 600;
+  color: #e2e4e9;
+}
+.affLabel:is([data-kind="official"], [data-kind="team"]),
+.affiliation:is([data-kind="official"], [data-kind="team"]) span {
+  color: var(--lime);
+}
+.affiliation:is([data-kind="former"], [data-kind="denied"]) span {
+  color: #b7bcc5;
 }
 .affiliation a {
-  color: var(--lime);
-  margin-top: 6px;
+  text-underline-offset: 3px;
+  min-height: 44px;
+  margin-block: -11px;
+}
+.affiliation small {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  font-size: inherit;
+}
+.quoteSource {
+  margin-top: 20px;
+  line-height: 1.5;
+}
+@media (hover: hover) and (pointer: fine) {
+  .affiliation a:hover,
+  .profileLink:hover small {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .profileContext {
-  margin-top: 12px;
+  margin: 12px 0 18px;
   color: #dadde2;
+  overflow-wrap: anywhere;
 }
 .listHead input {
   margin-left: auto;
