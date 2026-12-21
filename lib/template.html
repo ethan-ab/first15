@@ -39,16 +39,6 @@
     </section>
     <main>
       <section id="mapPane">
-        <div id="canvas">
-          <div id="windows" aria-label="Jump to time after launch"></div>
-          <span class="key">Larger portraits · More views</span>
-          <div id="viewport"><div id="scene"></div></div>
-          <div id="zoom">
-            <button title="Zoom in" id="plus"><i data-icon="plus"></i></button>
-            <button title="Zoom out" id="minus"><i data-icon="minus"></i></button>
-            <button title="Fit map" id="fit"><i data-icon="fit"></i></button>
-          </div>
-        </div>
         <section id="player" aria-label="Launch replay">
           <button id="play" title="Play replay"></button>
           <div class="time"><small>Launch replay</small><output></output></div>
@@ -59,6 +49,16 @@
           </div>
           <button id="speed" class="boxed" title="Change playback speed">1×</button>
         </section>
+        <div id="canvas">
+          <div id="windows" aria-label="Jump to time after launch"></div>
+          <span class="key">Larger portraits · More views</span>
+          <div id="viewport"><div id="scene"></div></div>
+          <div id="zoom">
+            <button title="Zoom in" id="plus"><i data-icon="plus"></i></button>
+            <button title="Zoom out" id="minus"><i data-icon="minus"></i></button>
+            <button title="Fit map" id="fit"><i data-icon="fit"></i></button>
+          </div>
+        </div>
       </section>
       <aside>
         <div class="feedHead">
@@ -79,6 +79,7 @@
     <section id="list" hidden>
       <div class="listHead">
         <h2>Creators</h2>
+        <button id="clearWindow" class="boxed" hidden></button>
         <button id="firstCreators" class="boxed" aria-pressed="false">First 25 creators</button>
         <button id="disclosedCreators" class="boxed" aria-pressed="false" hidden>Affiliations</button>
         <input placeholder="Search creators" type="search" aria-label="Search creators" />

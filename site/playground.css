@@ -588,7 +588,7 @@ dialog:has(.analysis) #close {
 #detail #discovery p {
   font-size: 14px;
   color: #d3d5da;
-  margin: 0 0 20px;
+  margin: 0;
   text-wrap: pretty;
 }
 #sourceEditor {
@@ -616,10 +616,27 @@ dialog:has(.analysis) #close {
   white-space: nowrap;
 }
 #sampleReplay {
-  color: var(--lime);
+  color: #e4e6ea;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #ffffff08;
+  border: 1px solid #ffffff1a;
+  margin-bottom: 18px;
   font-size: 13px;
   font-weight: 600;
-  padding-bottom: 16px;
+}
+#sampleReplay::after {
+  content: "→";
+  color: var(--lime);
+  font-size: 16px;
+}
+.analysis:has(#verification:not([hidden])) #sampleReplay { display: none; }
+.resumeBatch { color: var(--lime); min-height: 32px; }
+@media (hover: hover) and (pointer: fine) {
+  #sampleReplay:hover { background-color: #ffffff10; }
+  .resumeBatch:hover { text-decoration: underline; }
 }
 .sectionLabel {
   margin-bottom: 8px;
@@ -629,8 +646,10 @@ dialog:has(.analysis) #close {
 }
 #skipGrok {
   width: 100%;
-  padding: 12px 0 2px;
-  font-weight: 500;
+  margin-top: 6px;
+  min-height: 40px;
+  font-weight: 550;
+  color: #d3d5da;
 }
 .analysis :is(#editSource, summary) {
   cursor: pointer;
@@ -645,7 +664,28 @@ dialog:has(.analysis) #close {
     color: #15230e;
   }
 }
-#preview,
+#preview {
+  font-weight: 550;
+  font-size: 13px;
+  color: #c6c8ce;
+  margin: 2px 0 8px;
+  min-height: 40px;
+}
+#preview::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#preview[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+#batchHint {
+  color: #c3c6cb;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 10px;
+}
 .analysis p a {
   text-decoration: underline;
   text-decoration-color: #777a82;
@@ -683,6 +723,7 @@ dialog:has(.analysis) #close {
   box-shadow: 0 0 0 3px #c0fa8014;
 }
 .analysis #prompt {
+  margin: 0 0 14px;
   max-height: 150px;
   overflow: auto;
   user-select: all;

@@ -62,6 +62,23 @@ function affiliationSummary(rows, relationship) {
   }).join(" · ");
 }
 
+function replayRows(quotes, seconds, { term, early, disclosuresOnly, saved }, hasDisclosure) {
+  const rows = [];
+  const seen = new Set();
+  for (const q of quotes) {
+    if (q.delay > seconds) continue;
+    const handle = q.handle.toLowerCase();
+    if (saved && !saved.has(handle)) continue;
+    if (early && !saved) {
+      if (seen.has(handle) || seen.size >= 25) continue;
+      seen.add(handle);
+    }
+    if (!saved && disclosuresOnly && !hasDisclosure(q)) continue;
+    if ((q.name + " " + q.handle).toLowerCase().includes(term)) rows.push(q);
+  }
+  return rows;
+}
+
 function mountReport({
   launch,
   quotes,
@@ -418,6 +435,7 @@ function mountReport({
     const save = e.target.closest("[data-save]");
     if (save) return persist(quotes[save.dataset.save]);
     const open = e.target.closest("[data-open],article");
+    if (open?.tagName === "TR" && (e.target.closest("a, button") || window.getSelection()?.toString())) return;
     if (open) inspect(quotes[open.dataset.open ?? open.dataset.id]);
   });
   for (const box of [scene, feed]) {
@@ -478,6 +496,9 @@ function mountReport({
   observer.observe($("#viewport"));
   function transform() {
     scene.style.transform = "translate(" + panX + "px," + panY + "px) scale(" + zoom + ")";
+    viewport.classList.toggle("zoomed", zoom > 1);
+    $("#plus").disabled = zoom >= 2.5;
+    $("#minus").disabled = zoom <= 0.5;
   }
   $("#plus").onclick = () => {
     zoom = Math.min(2.5, zoom + 0.25);
@@ -495,6 +516,7 @@ function mountReport({
   const viewport = $("#viewport");
   viewport.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0 || e.target.closest("button")) return;
+    if (e.pointerType === "touch" && zoom <= 1) return;
     viewport.setPointerCapture(e.pointerId);
     const x = e.clientX - panX,
       y = e.clientY - panY;
@@ -554,7 +576,7 @@ function mountReport({
   $("#play").onclick = () => {
     if (timer) return stop();
     if (seconds === duration) {
-      seconds = 0;
+      seconds = quotes[0]?.delay < duration ? quotes[0].delay : 0;
       update();
     }
     $("#play").innerHTML = icon("pause");
@@ -591,6 +613,7 @@ function mountReport({
     feed.scrollTop = 0;
   });
   const search = $("[type=search]");
+  const searches = new Map();
   function renderTotals(rows) {
     $("#total").textContent = new Set(rows.map(key)).size;
     for (const key of ["views", "likes"])
@@ -602,15 +625,13 @@ function mountReport({
   }
   let order = "views",
     dir = -1;
-  const first = [];
-  const unique = new Set();
-  for (const q of quotes) {
-    if (unique.has(key(q))) continue;
-    unique.add(key(q));
-    first.push(q);
-    if (first.length === 25) break;
-  }
   const firstButton = $("#firstCreators");
+  const clearWindow = $("#clearWindow");
+  clearWindow.onclick = () => {
+    seconds = duration;
+    renderTable();
+    search.focus({ preventScroll: true });
+  };
   const disclosureButton = $("#disclosedCreators");
   const hasDisclosure = (q) => hasAffiliation(relationship(q));
   const disclosuresAvailable = quotes.some(hasDisclosure);
@@ -620,23 +641,23 @@ function mountReport({
     disclosureButton.setAttribute("aria-pressed", disclosuresOnly);
     renderTable();
   };
-  let early = false;
+  let early = false, previousSort;
   firstButton.onclick = () => {
     early = !early;
-    firstButton.setAttribute("aria-pressed", early);
-    search.value = "";
-    order = early ? "delay" : "views";
-    dir = early ? 1 : -1;
+    if (early) {
+      previousSort = { order, dir };
+      order = "delay";
+      dir = 1;
+    } else {
+      ({ order, dir } = previousSort);
+    }
     renderTable();
   };
   function tableRows() {
     const term = search.value.toLowerCase().trim().replace(/^@/, "");
-    return (early && tab === "creators" ? first : quotes)
-      .filter(
-        (q) =>
-          (tab === "creators" ? !disclosuresOnly || hasDisclosure(q) : saved.has(key(q))) &&
-          (q.name + " " + q.handle).toLowerCase().includes(term),
-      )
+    return replayRows(quotes, seconds, {
+      term, early, disclosuresOnly, saved: tab === "saved" ? saved : null,
+    }, hasDisclosure)
       .sort((a, b) =>
         a[order] == null ? Number(b[order] != null) : b[order] == null ? -1 : dir * (a[order] - b[order]),
       );
@@ -645,13 +666,19 @@ function mountReport({
     const rows = tableRows();
     renderTotals(rows);
     const shortlist = tab === "saved";
+    clearWindow.hidden = seconds === duration;
+    clearWindow.textContent = (seconds % 60 || seconds >= 36000 ? clock(seconds) : short(seconds)) + " ×";
+    clearWindow.title = "Show all times";
+    clearWindow.setAttribute("aria-label", "Through " + clock(seconds) + ". Show all times");
     firstButton.hidden = shortlist;
+    firstButton.textContent = creators.size > 25 ? "First 25 creators" : "Earliest";
+    firstButton.setAttribute("aria-pressed", early);
     disclosureButton.hidden = shortlist || !disclosuresAvailable;
     $("#coverage").textContent = [
-      !shortlist && early && "Earliest sampled post per creator",
+      !shortlist && early && creators.size > 25 && "Earliest sampled post per creator",
       affiliationSummary(rows, relationship),
     ].filter(Boolean).join(" · ");
-    $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
+    $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creators";
     const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
     const focus = $("#table").contains(document.activeElement) ? document.activeElement?.dataset.save : null;
     $("#table").innerHTML = rows.length
@@ -666,7 +693,7 @@ function mountReport({
       <th aria-label="Bookmark"></th></tr></thead>
     <tbody>${rows
       .map(
-        (q) => `<tr>
+        (q) => `<tr data-open="${q.i}">
       <td><button class="profile" data-open="${q.i}">${profile(q)}</button>${disclosureLabel(q)}</td>
       <td><button class="excerpt" data-open="${q.i}">${shortlist ? (notes.get(key(q)) ? esc(notes.get(key(q))) : "<small>+ Add note</small>") : excerpt(q)}</button></td>
       <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
@@ -674,7 +701,7 @@ function mountReport({
       <td>${fmt(q.likes)}</td><td>${saveButton(q)}</td></tr>`,
       )
       .join("")}</tbody></table>`
-      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? disclosuresOnly ? "No affiliations in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
+      : `<div class="empty">${search.value ? "No creators found." : seconds < duration ? "No matching posts in this time window." : !shortlist ? disclosuresOnly ? "No affiliations in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
     if ($("#browse")) $("#browse").onclick = () => $('[data-tab="creators"]').click();
     if (focus != null)
       (
@@ -688,6 +715,7 @@ function mountReport({
   $("#table").onclick = (e) => {
     const key = e.target.dataset.sort;
     if (key) {
+      if (creators.size <= 25) early = false;
       dir = order === key ? -dir : key === "delay" ? 1 : -1;
       order = key;
       renderTable();
@@ -699,6 +727,7 @@ function mountReport({
       (el.onclick = () => {
         if (tab === el.dataset.tab) return;
         stop();
+        if (tab !== "map") searches.set(tab, search.value);
         tab = el.dataset.tab;
         $("#export").lastChild.textContent = tab === "saved" ? "CSV with notes" : "Export CSV";
         $("nav [aria-current]").removeAttribute("aria-current");
@@ -707,7 +736,7 @@ function mountReport({
         $("#list").hidden = tab === "map";
         if (tab === "map") update(true);
         else {
-          search.value = "";
+          search.value = searches.get(tab) || "";
           renderTable();
         }
       }),

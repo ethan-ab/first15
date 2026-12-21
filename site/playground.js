@@ -2,6 +2,10 @@ const gallery = JSON.parse(document.getElementById("catalog").textContent);
 gallery.forEach(enrichReplay);
 const host = document.getElementById("playground");
 const blank = host.cloneNode(true);
+// Keep pasted answers and additions in this tab only. Never persist them to the shared catalog.
+const drafts = new Map();
+const expanded = new Map();
+let playOnArrival = "";
 const repo = "https://github.com/ethan-ab/first15";
 const archive = "https://kuchi.kalarislabs.com/videos";
 const el = (s) => host.querySelector(s);
@@ -118,7 +122,7 @@ function launchLink(item, url, lookup = false) {
     ? `<button class="lookupVideo boxed" aria-live="polite">${item.video ? "Retry" : "Look up"} video via FxTwitter</button>`
     : item.video ? unavailable : "";
   return `<div class="mediaPreview">${thumbnail(item)}${action}
-    <a class="watch" href="${url}" ${external}>Open on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
+    <a class="watch" href="${url}" ${external}>${item.video || item.seconds || item.poster?.includes("_video_thumb/") ? "Watch" : "Open"} on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
 }
 function launchMedia(item, url) {
   if (!item.video) {
@@ -217,7 +221,7 @@ function card(item) {
 function updateLibrary(reset = true) {
   if (reset) page = 0;
   const term = query.trim().toLowerCase().replace(/^@/, "");
-  const results = featured.filter(
+  const results = featured.map((item) => expanded.get(item.launch.id) || item).filter(
     (s) =>
       periods[period](s) &&
       filters[filter](s) &&
@@ -307,7 +311,7 @@ function library() {
     filter = "All";
     if (collections.has(location.hash)) history.replaceState(null, "", "#library");
     query = el("#search").value = "";
-    period = el("#period").value = "All dates";
+    period = el("#period").value = "Last 3 months";
     order = el("#sort").value = "featured";
     updateLibrary();
     el("#search").focus();
@@ -343,7 +347,8 @@ function stats(item) {
   return tables
     .filter((t) => t.value(item) != null)
     .map(({ label, value, sorted }) => {
-      const index = sorted.findIndex((r) => r.item === item);
+      // Adding verified quotes creates a new replay, but the launch snapshot stays the same.
+      const index = sorted.findIndex((r) => r.item.launch.id === item.launch.id);
       const mid = (sorted.length - 2) / 2;
       const peer = (i) => sorted[i >= index ? i + 1 : i]?.rate;
       const median = (peer(Math.floor(mid)) + peer(Math.ceil(mid))) / 2;
@@ -384,7 +389,7 @@ function breakdown(item) {
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
- ${provenance ? `<p class="context">${provenance}</p>` : ""}
+ ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
  <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
  <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
  <a href="${x}" ${external}>Original post ↗</a></div>
@@ -394,7 +399,7 @@ function breakdown(item) {
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White line = median</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
  <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
-  el("#discover").onclick = () => importPanel(x);
+  el("#discover").onclick = () => importPanel(x, item);
   setupPlayer(item, video);
 }
 function frame() {
@@ -422,7 +427,9 @@ function route() {
     page = 0;
   }
   const [, mode, id] = /^#(launch|replay)\/(\d+)$/.exec(location.hash) || [];
-  const item = gallery.find((s) => s.launch.id === id);
+  const item = expanded.get(id) || gallery.find((s) => s.launch.id === id);
+  const autoplay = playOnArrival === location.hash;
+  playOnArrival = "";
   const report =
     location.hash === "#local" ? localReport : mode === "replay" && item?.quotes.length ? item : null;
   if (report) {
@@ -444,14 +451,22 @@ function route() {
         `<span>${report.quotes.length} verified${report.rejected.length ? " · " + report.rejected.length + " skipped" : ""}</span>`,
       );
     if (item)
-      el(".meta").insertAdjacentHTML("beforeend", `<span>${report.quotes.length} sampled quotes</span>`);
+      el(".meta").insertAdjacentHTML("beforeend", `<span>${report.quotes.length} sampled quotes${item.added ? " · " + item.added + " added in this tab" : ""}</span>`);
+    const pending = drafts.get(item?.launch.id || "new");
+    if (pending?.remaining && pending.original === report.launch.id && (item || report.checked)) {
+      const resume = document.createElement("button");
+      resume.className = "resumeBatch";
+      resume.textContent = "Check " + pending.remaining + " more →";
+      resume.onclick = () => importPanel(pending.url, item || null);
+      el(".meta").append(resume);
+    }
+    if (autoplay && !matchMedia("(prefers-reduced-motion: reduce)").matches) el("#play").click();
   } else {
     frame();
     if (item) breakdown(item);
     else library();
   }
-  el("#analyze").onclick = () =>
-    importPanel(item ? "https://x.com/" + item.launch.handle + "/status/" + item.launch.id : "");
+  el("#analyze").onclick = () => importPanel();
   const returning = !report && !item && lastCard;
   const focus = (returning && el('a[href="' + lastCard + '"]')) || el("h1");
   if (focus.tagName === "H1") focus.tabIndex = -1;
@@ -469,12 +484,22 @@ host.addEventListener(
   true,
 );
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+host.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#replay/"]');
+  if (link && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+    playOnArrival = link.hash;
+});
 window.addEventListener("hashchange", route);
 host.addEventListener("pointermove", () => document.body.classList.add("pointer"));
 host.addEventListener("keydown", () => document.body.classList.remove("pointer"));
 route();
 
-function importPanel(startUrl = "") {
+function importPanel(startUrl = "", base = null) {
+  const draftKey = base?.launch.id || "new";
+  const draft = drafts.get(draftKey);
+  let continuation = draft?.continuation;
+  let remainingCount = draft?.remaining;
+  const adding = !!base?.quotes.length;
   active.show(`<div class="analysis">
  <h2 id="detailTitle">Analyze a launch</h2>
  <div id="sourceEditor">
@@ -490,15 +515,17 @@ function importPanel(startUrl = "") {
  </div>
  <a id="sampleReplay" hidden></a>
  <div id="discovery">
- <p>Paste this <button id="preview" aria-expanded="false" aria-controls="prompt">prompt</button> in Grok to find up to 25 early quotes. Bring the answer back here to replay them.</p>
+ <p>${adding ? "Keep the " + base.quotes.length + " posts in this replay and add new quotes in this tab." : "Find up to 25 early quotes. Paste the prompt in Grok, then bring its answer back here."}</p>
+ <button id="preview" aria-expanded="false" aria-controls="prompt">Preview prompt</button>
  <pre id="prompt" hidden></pre>
  <p id="copyStatus" role="status" hidden>Copy the selected prompt manually, then <a href="https://grok.com/" id="manualGrok" ${external}>open Grok ↗</a>.</p>
  <button id="copyPrompt" class="boxed primary">Copy prompt &amp; open Grok ↗</button>
- <button id="skipGrok">I already have quote links</button>
+ <button id="skipGrok">Paste quote links</button>
  </div>
  <div id="verification" hidden>
  <div class="sectionLabel"><label for="quoteLinks">Quote links</label><span id="linkCount" role="status">Up to 25 links</span></div>
  <textarea id="quoteLinks" rows="4" placeholder="Paste Grok’s answer or links from X" maxlength="40000" aria-describedby="linkCount checkStatus"></textarea>
+ <div id="batchHint" role="status" hidden></div>
  <button id="checkQuotes" class="boxed primary" disabled>Verify and replay →</button>
  <div role="status" id="checkStatus"></div>
  <p>Only public post IDs go to <a href="https://github.com/FxEmbed/FxEmbed/wiki/Status-Fetch-API" ${external}>FxTwitter</a> for verification.</p>
@@ -549,6 +576,13 @@ function importPanel(startUrl = "") {
     status = el("#checkStatus"),
     check = el("#checkQuotes"),
     answers = el("#quoteLinks");
+  function rememberDraft() {
+    drafts.set(draftKey, {
+      url: link.value, original: selected?.id, answer: answers.value, continuation,
+      remaining: remainingCount,
+      editing: !el("#sourceEditor").hidden, verifying: !el("#verification").hidden,
+    });
+  }
   let controller;
   dialog.addEventListener("close", () => controller?.abort(), { once: true });
   check.onclick = async () => {
@@ -560,7 +594,7 @@ function importPanel(startUrl = "") {
     }
     if (check.disabled) return;
     try {
-      const ids = quoteIds(answers.value, launch.id);
+      const { ids, rest } = quoteBatch(answers.value, launch.id, (base || continuation)?.quotes);
       controller = new AbortController();
       check.textContent = "Checking launch…";
       check.disabled = link.disabled = answers.disabled = edit.disabled = back.disabled = true;
@@ -574,26 +608,40 @@ function importPanel(startUrl = "") {
         },
       );
       if (!dialog.isConnected || !dialog.open || controller.signal.aborted) return;
-      localReport = result;
-      if (location.hash === "#local") route();
-      else location.hash = "local";
+      if (adding) expanded.set(launch.id, extendReplay(base, result));
+      else if (continuation) {
+        localReport = extendReplay(continuation, result);
+        localReport.rejected = [...continuation.rejected, ...result.rejected];
+      } else localReport = result;
+      if (rest.length) {
+        answers.value = rest.join("\n");
+        if (!adding) continuation = localReport;
+        remainingCount = rest.length;
+        rememberDraft();
+      } else drafts.delete(draftKey);
+      const destination = adding ? "#replay/" + launch.id : "#local";
+      playOnArrival = destination;
+      if (location.hash === destination) route();
+      else location.hash = destination;
     } catch (error) {
       status.textContent = error.name === "AbortError" ? "Check timed out. Try again." : error.message;
     } finally {
       check.disabled = link.disabled = answers.disabled = edit.disabled = back.disabled = false;
-      check.textContent = "Verify and replay →";
+      check.textContent = check.dataset.ready;
     }
   };
   function showPrompt(visible) {
     prompt.hidden = !visible;
     preview.setAttribute("aria-expanded", String(visible));
+    preview.textContent = visible ? "Hide prompt" : "Preview prompt";
     if (!visible) copyStatus.hidden = true;
   }
   preview.onclick = () => showPrompt(prompt.hidden);
   function showVerification(visible) {
     el("#discovery").hidden = visible;
     el("#verification").hidden = !visible;
-    el("#skipGrok").textContent = answers.value.trim() ? "Return to quote links" : "I already have quote links";
+    el("#skipGrok").textContent = answers.value.trim() ? "Return to quote links" : "Paste quote links";
+    rememberDraft();
     dialog.scrollTop = 0;
     (visible ? answers : copy).focus();
   }
@@ -618,20 +666,35 @@ function importPanel(startUrl = "") {
   let selected;
   function updateLinks() {
     const count = el("#linkCount");
+    const hint = el("#batchHint");
+    hint.hidden = true;
+    check.textContent = adding || continuation ? "Verify and add →" : "Verify and replay →";
     status.textContent = "";
     check.disabled = true;
     count.textContent = "Up to 25 links";
     if (answers.value.trim()) {
       try {
-        const ids = quoteIds(answers.value, selected.id);
-        count.textContent = ids.length + (ids.length === 1 ? " link" : " links") + " found";
+        const { ids, remaining, known } = quoteBatch(answers.value, selected.id, (base || continuation)?.quotes);
+        const n = ids.length + remaining;
+        count.textContent = n + (adding ? " new" : "") + (n === 1 ? " link" : " links");
+        if (remaining) check.textContent = "Verify first 25 →";
+        hint.textContent = [
+          known && known + " already in the replay.",
+          remaining && (remaining === 1 ? "1 link stays" : remaining + " links stay") + " in your draft for the next check.",
+        ].filter(Boolean).join(" ");
+        hint.hidden = !hint.textContent;
+        check.dataset.ready = check.textContent;
         check.disabled = false;
       } catch (error) {
         status.textContent = error.message;
       }
     }
   }
-  answers.oninput = updateLinks;
+  answers.oninput = () => {
+    remainingCount = 0;
+    updateLinks();
+    rememberDraft();
+  };
   function choosePost() {
     const post = postLink(link.value);
     if (!post) {
@@ -640,14 +703,16 @@ function importPanel(startUrl = "") {
       return;
     }
     if (selected?.id !== post.id) {
+      continuation = undefined;
+      remainingCount = 0;
       answers.value = "";
-      el("#skipGrok").textContent = "I already have quote links";
+      el("#skipGrok").textContent = "Paste quote links";
       el("#verification").hidden = true;
       el("#discovery").hidden = false;
       showPrompt(false);
     }
     selected = post;
-    const item = gallery.find((s) => s.launch.id === post.id);
+    const item = expanded.get(post.id) || gallery.find((s) => s.launch.id === post.id);
     el("#sourceLink").href = post.url;
     el("#detailTitle").textContent = item?.launch.title || "@" + post.handle;
     el("#sourceLink").textContent = item
@@ -655,20 +720,22 @@ function importPanel(startUrl = "") {
       : "Post " + post.id;
     const sample = el("#sampleReplay");
     sample.href = "#replay/" + post.id;
-    sample.hidden = !item?.quotes.length || location.hash === sample.hash;
-    if (!sample.hidden) sample.textContent = "Replay " + item.quotes.length + " sampled quotes →";
+    sample.hidden = adding || !!continuation || !item?.quotes.length || location.hash === sample.hash;
+    if (!sample.hidden) sample.textContent = "Replay " + item.quotes.length + " sampled quotes";
     updateLinks();
     el("#sourceEditor").hidden = true;
     el(".live").hidden = true;
     el("#promptBox").hidden = false;
+    rememberDraft();
     dialog.scrollTop = 0;
-    (sample.hidden ? (el("#verification").hidden ? copy : answers) : sample).focus({ preventScroll: true });
+    (el("#verification").hidden ? (sample.hidden ? copy : sample) : answers).focus({ preventScroll: true });
   }
   edit.onclick = () => {
     el("#detailTitle").textContent = "Analyze a launch";
     el(".live").hidden = false;
     el("#sourceEditor").hidden = false;
     el("#promptBox").hidden = true;
+    rememberDraft();
     link.focus();
     link.select();
   };
@@ -676,8 +743,8 @@ function importPanel(startUrl = "") {
   link.onkeydown = (event) => {
     if (event.key === "Enter") choosePost();
   };
-  link.value = startUrl;
-  link.oninput = () => {
+  link.value = draft?.url || startUrl;
+  function updateSource() {
     const post = postLink(link.value);
     el("#urlStatus").textContent = "";
     el("#commandBox").hidden = !post;
@@ -685,13 +752,23 @@ function importPanel(startUrl = "") {
     if (!post) return;
     el("#prompt").textContent =
       `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Find the earliest 25 distinct creators you can verify, prioritizing the first 25 minutes. Exclude replies, reposts, indirect quotes, and the original author. Return only the earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
+    if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =
       "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/tags/v0.2.0 first15 analyze " +
       post.url +
       " --out launch.html --json-out launch.json";
-  };
-  link.oninput();
-  if (startUrl) choosePost();
+  }
+  link.oninput = () => { updateSource(); rememberDraft(); };
+  updateSource();
+  el("#editSource").hidden = !!base;
+  if (draft?.original) {
+    selected = { id: draft.original };
+    answers.value = draft.answer;
+    el("#skipGrok").textContent = draft.answer.trim() ? "Return to quote links" : "Paste quote links";
+    el("#verification").hidden = !draft.verifying;
+    el("#discovery").hidden = draft.verifying;
+  }
+  if (startUrl || (draft && !draft.editing)) choosePost();
   else link.focus();
   el("#copyCmd").onclick = async (e) => {
     const button = e.currentTarget;
