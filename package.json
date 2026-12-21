@@ -28,6 +28,7 @@
   "scripts": {
     "build": "node bin/first15.mjs demo --out dist/First15.html --force",
     "demo": "node scripts/site.mjs",
+    "preview": "node scripts/preview.mjs",
     "test": "node --test test/*.test.mjs"
   }
 }

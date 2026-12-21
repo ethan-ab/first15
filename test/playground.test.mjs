@@ -61,12 +61,79 @@ test("the library contains distinct, source-linked launches with dated metrics a
       assert.ok(Number.isSafeInteger(n) && n >= 0);
     if (slug) assert.equal(poster, "https://kuchi-media.kalarislabs.com/previews/" + slug + ".jpg");
     else if (poster) assert.match(poster, /^https:\/\/pbs\.twimg\.com\//);
-    else assert.equal(item.via, "gridd");
+    else assert.ok(launch.body || (item.via === "gridd" && launch.title));
   }
   new vm.Script(program);
   assert.doesNotMatch(html, /<script[^>]+src=|XMLHttpRequest/);
   assert.equal(program.match(/fetch\(/g).length, 1);
   assert.match(html, /connect-src https:\/\/api\.fxtwitter\.com;/);
+});
+
+test("new catalog rows cannot silently omit a preview, including Gridd imports", () => {
+  const { poster, video, ...row } = catalog.find((item) => item.via === "gridd" && item.video);
+  assert.throws(() => playground([row]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: null }]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: null, seconds: 12 }]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: "https://pbs.twimg.com/tweet_video_thumb/demo.jpg" }]), /Missing GIF/);
+  assert.throws(() => playground([{ ...row, poster: ["https://pbs.twimg.com/media/demo.jpg"] }]), /invalid preview/);
+  const text = { ...row, via: "fx", seconds: undefined, poster: null, launch: { ...row.launch, body: "A text announcement" } };
+  assert.match(playground([text]), /A text announcement/);
+});
+
+test("the launch player only accepts X MP4s with a poster", () => {
+  const liquid = items.find((item) => item.launch.id === "2120947649994228088");
+  assert.equal(liquid.poster, "https://pbs.twimg.com/tweet_video_thumb/HW8cc2bb0AAFL9U.jpg");
+  assert.equal(liquid.video, "https://video.twimg.com/tweet_video/HW8cc2bb0AAFL9U.mp4");
+  assert.match(html, /media-src https:\/\/video\.twimg\.com;/);
+  for (const video of [
+    "https://video.twimg.com.example.org/tweet_video/demo.mp4",
+    "http://video.twimg.com/tweet_video/demo.mp4",
+    'https://video.twimg.com/tweet_video/demo.mp4" onplay="bad()',
+    "https://video.twimg.com/tweet_video/demo.mp4?tag=1&extra=2",
+    [liquid.video],
+  ]) assert.throws(() => playground([{ ...liquid, video }]), /Expected an X video/);
+  assert.throws(() => playground([{ ...liquid, poster: undefined }]), /Expected an X video/);
+});
+
+test("cards use posters and only GIFs autoplay on the breakdown, respecting reduced motion", () => {
+  const source = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
+  const player = { plays: 0, async play() { this.plays++; } };
+  const toggle = {};
+  const host = {
+    cloneNode: () => ({}),
+    querySelector: (selector) => selector === ".launchVideo" ? player : toggle,
+  };
+  let reduced = true;
+  const { launchMedia, setupPlayer, thumbnail } = vm.runInNewContext(
+    source.split("host.addEventListener(")[0] + "\n({ launchMedia, setupPlayer, thumbnail })",
+    {
+      document: { getElementById: (id) => id === "catalog" ? { textContent: "[]" } : host },
+      location: { hash: "" },
+      enrichReplay: () => {},
+      matchMedia: () => ({ matches: reduced }),
+    },
+  );
+  const url = "https://x.com/demo/status/100";
+  const item = {
+    launch: { handle: "demo", title: "Test" },
+    poster: "https://pbs.twimg.com/media/demo.jpg",
+    video: "https://video.twimg.com/tweet_video/demo.mp4",
+  };
+  assert.doesNotMatch(thumbnail(item), /<video/);
+  assert.match(launchMedia(item, url), /<video .*playsinline.*muted loop/);
+  setupPlayer(item, url);
+  assert.equal(player.plays, 0);
+  reduced = false;
+  setupPlayer(item, url);
+  assert.equal(player.plays, 1);
+  player.onerror();
+  assert.ok(toggle.outerHTML.includes(url) && toggle.outerHTML.includes(item.poster));
+  assert.doesNotMatch(toggle.outerHTML, /<video/);
+  item.video = "https://video.twimg.com/amplify_video/123/vid/1280x720/demo.mp4";
+  assert.match(launchMedia(item, url), /<video .* controls /);
+  assert.doesNotMatch(launchMedia(item, url), /muted|loop|autoplay/);
+  assert.match(launchMedia({ ...item, video: null }, url), /<a class="watch"/);
+  assert.match(thumbnail({ launch: { handle: "demo", body: "<img onerror=bad>" } }), /&lt;img onerror=bad&gt;/);
 });
 
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {

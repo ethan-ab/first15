@@ -1,5 +1,6 @@
 import { organizations } from "./organizations.mjs";
 import { roleSources } from "./roles.mjs";
+import { postMedia } from "../lib/media.mjs";
 
 // Public links only. Ignore model-written handles, metrics, relationship claims and timestamps.
 export function postLink(value) {
@@ -243,6 +244,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
     );
   quotes.sort((a, b) => a.delay - b.delay);
   return {
+    ...postMedia(launch),
     launch: {
       ...root,
       title: root.name + " on X",

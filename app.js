@@ -70,7 +70,7 @@ function mountReport({
   checks = {},
   company = launch.handle,
   profiles = {},
-}) {
+}, showLaunchMedia) {
   const events = new AbortController();
   function listen(type, handler) {
     document.addEventListener(type, handler, { signal: events.signal });
@@ -338,7 +338,8 @@ function mountReport({
     <small id="status">Stored in this browser</small>
   </div>`
   }`);
-    if (!original)
+    if (original) showLaunchMedia?.($("#detail p"));
+    else
       $("#notes").oninput = (e) => {
         notes.set(key(q), e.target.value);
         try {
@@ -351,6 +352,7 @@ function mountReport({
       };
   }
   $("#close").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => dialog.querySelector("video")?.pause());
   dialog.addEventListener("click", (e) => {
     if (e.target !== dialog) return;
     const r = dialog.getBoundingClientRect();

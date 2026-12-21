@@ -5,7 +5,7 @@ const recent = JSON.parse(readFileSync(new URL("./recent.json", import.meta.url)
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
 const postMillis = (id) => Number(BigInt(id) >> 22n) + 1288834974657;
 for (const row of recent) {
-  const { id, handle, name, title, views, likes, quoteCount, ...meta } = row;
+  const { id, handle, name, title, views, likes, quoteCount, body = "", ...meta } = row;
   const createdAt = new Date(postMillis(id)).toISOString();
   catalog.push({
     launch: {
@@ -13,7 +13,7 @@ for (const row of recent) {
       handle,
       name: name || title.split(" · ")[0],
       title,
-      body: "",
+      body,
       createdAt,
       views,
       likes,
