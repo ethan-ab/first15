@@ -1,4 +1,5 @@
 const gallery = JSON.parse(document.getElementById("catalog").textContent);
+gallery.forEach(enrichReplay);
 const host = document.getElementById("playground");
 const blank = host.cloneNode(true);
 const repo = "https://github.com/ethan-ab/first15";
@@ -25,9 +26,12 @@ const actions = `<a class="github" href="${repo}" ${external}>GitHub ↗</a>
 <button id="analyze" class="boxed">+ Analyze<span> a launch</span></button>`;
 const collections = new Map([
   ["#replays", "Quote replay"],
-  ["#disclosures", "Disclosures"],
+  ["#disclosures", "Affiliations"],
 ]);
-const disclosureCount = (s) => Object.values(s.checks || {}).filter((c) => c.disclosure).length;
+const disclosureCount = (s) => s.quotes.filter((q) => {
+  const proof = q.connection || s.checks[q.id]?.disclosure;
+  return hasAffiliation(proof?.label);
+}).length;
 let active,
   localReport,
   query = "",
@@ -52,7 +56,7 @@ const pageSize = 36;
 const filters = {
   All: () => true,
   "Quote replay": (s) => s.quotes.length > 0,
-  Disclosures: (s) => disclosureCount(s) > 0,
+  Affiliations: (s) => disclosureCount(s) > 0,
   "Under 30s": (s) => s.seconds > 0 && s.seconds < 30,
   "30–60s": (s) => s.seconds >= 30 && s.seconds <= 60,
   "Over 60s": (s) => s.seconds > 60,
@@ -105,7 +109,7 @@ function thumbnail(item) {
 function card(item) {
   const { launch: l, quotes } = item;
   const count = disclosureCount(item);
-  const badge = count ? count + (count === 1 ? " disclosure" : " disclosures") : "Replay";
+  const badge = count ? count + (count === 1 ? " affiliation" : " affiliations") : "Replay";
   return `<a href="#launch/${l.id}" class="launchCard">
  ${thumbnail(item)}<h2>${escapeHtml(l.title)}</h2>
  <div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">' + badge + '</span>' : ""}</div>
@@ -280,7 +284,7 @@ function breakdown(item) {
  <div class="feature"><a class="watch" href="${video}" ${external} aria-label="View launch on ${slug ? "Kuchi" : "X"}">${thumbnail(item)}${item.seconds ? "<span>▶</span>" : ""}</a>
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
- ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " disclosure" : " disclosures") : ""}</p>` : ""}
+ ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance ? `<p class="context">${provenance}</p>` : ""}
  <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
  <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>

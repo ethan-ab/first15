@@ -4,12 +4,69 @@ function quoteSource(parentCheck) {
   return "";
 }
 
+// Only explicit company roles use the team treatment. A contributor, partner or
+// investor can have a public relationship without being on staff.
+function affiliationKind(label) {
+  if (!label || label === "Unknown") return "unknown";
+  if (label === "Denies affiliation") return "denied";
+  if (label === "Former team") return "former";
+  if (label === "Official account") return "official";
+  return [
+    "Team", "Self-reported team", "Research", "Founder", "CEO", "VP",
+    "Co-founder & CTO", "Co-founder", "Founder & CEO",
+    "President", "Chief product officer", "President & co-founder", "CEO & co-founder", "Co-founder & CEO",
+  ].includes(label) ? "team" : "external";
+}
+
+function affiliationText(label, company) {
+  switch (label) {
+    case "Official account": return `Official ${company} account`;
+    case "Team": return `${company} team`;
+    case "Self-reported team": return `Team at @${company} (self-reported)`;
+    case "Self-reported investor": return `Investor in @${company} (self-reported)`;
+    case "Angel investor": return `Angel investor in @${company}`;
+    case "Self-reported ambassador": return `Ambassador for @${company} (self-reported)`;
+    case "Former team": return `Former team member at @${company}`;
+    case "Denies affiliation": return `Denies affiliation with @${company}`;
+    case "Disclosed partnership": return `Disclosed partnership with @${company}`;
+    case "Creative partner": return `Creative partner of @${company}`;
+    case "Project contributor": return `Contributor to @${company}`;
+    default: return `${label} · @${company}`;
+  }
+}
+
+function hasAffiliation(label) {
+  return !["unknown", "denied"].includes(affiliationKind(label));
+}
+
+// One creator can post several times. Count them once in each documented role.
+function affiliationSummary(rows, relationship) {
+  const groups = new Map();
+  for (const q of rows) {
+    const label = relationship(q);
+    if (!hasAffiliation(label)) continue;
+    const kind = affiliationKind(label);
+    const group = kind === "external" ? label : kind;
+    if (!groups.has(group)) groups.set(group, new Set());
+    groups.get(group).add(q.handle.toLowerCase());
+  }
+  const roles = [
+    ["official", "official account"], ["team", "team member"], ["former", "former team member"],
+    ["Angel investor", "angel investor"], ["Self-reported investor", "self-reported investor"],
+    ["Self-reported ambassador", "ambassador"], ["Project contributor", "contributor"],
+    ["Creative partner", "creative partner"], ["Disclosed partnership", "disclosed partner"],
+  ];
+  return roles.filter(([group]) => groups.has(group)).map(([group, noun]) => {
+    const n = groups.get(group).size;
+    return n + " " + noun + (n === 1 ? "" : "s");
+  }).join(" · ");
+}
+
 function mountReport({
   launch,
   quotes,
   demo,
   avatars = {},
-  checked = false,
   checks = {},
   company = launch.handle,
   profiles = {},
@@ -168,26 +225,29 @@ function mountReport({
         sort === "delay" ? a.delay - b.delay : sort === "latest" ? b.delay - a.delay : b[sort] - a[sort],
       );
   }
-  function relationship(q) {
-    return q.connection?.label || checks[q.id]?.disclosure?.label || "Unknown";
+  const proofFor = (q) => q.connection || checks[q.id]?.disclosure;
+  const relationship = (q) => proofFor(q)?.label || "Unknown";
+  const organization = (q) => proofFor(q)?.company || company;
+  function sourceURL(q) {
+    const proof = proofFor(q);
+    if (proof?.url?.startsWith("https://")) return proof.url;
+    if (proof?.source === "Profile") return "https://x.com/" + q.handle;
+    return proof?.source === "Quote" ? link(q) : "";
   }
-  function disclosureLabel(q) {
-    const label = relationship(q);
-    return label === "Unknown" ? "" : `<div class="affLabel">${esc(label)} · @${company}</div>`;
-  }
-  function affiliation(q) {
-    const proof = q.connection || checks[q.id]?.disclosure;
-    const reason = proof?.evidence
-      ? esc(proof.source) + " · " + esc(proof.evidence)
-      : checks[q.id]?.bioChecked === false
-        ? "Profile information was unavailable. The quote alone does not establish a relationship."
-        : checked || checks[q.id]?.bioChecked
-          ? "No clear disclosure for this account in the profile or quote at review. This does not establish independence."
-          : "No company relationship data was included in this snapshot.";
-    return `<div class="affiliation"><strong>Affiliation with @${company} · ${relationship(q)}</strong>
-    <div>${reason}</div>
-    ${Object.hasOwn(profiles, q.handle) ? `<div class="profileContext">Public profile · ${esc(profiles[q.handle])}</div>` : ""}
-    ${demo ? "" : `<a href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">Check profile ↗</a>`}</div>`;
+  function disclosureLabel(q, detail = false) {
+    const proof = proofFor(q);
+    const kind = affiliationKind(proof?.label);
+    if (kind === "unknown") return "";
+    const companyLabel = kind === "official" && proof.companyName ? proof.companyName : organization(q);
+    const role = affiliationText(proof.label, companyLabel);
+    if (!detail) return `<div class="affLabel" data-kind="${kind}">${esc(role)}</div>`;
+    const url = sourceURL(q);
+    const evidence = proof.evidence?.trim();
+    return `<div class="affiliation" data-kind="${kind}">
+      <span>${esc(role)}</span>
+      ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(proof.source || "Source")} ↗</a>` : ""}
+      ${evidence && evidence !== q.body.trim() ? `<small>“${esc(evidence)}”</small>` : ""}
+    </div>`;
   }
   function profile(q) {
     return (
@@ -250,7 +310,9 @@ function mountReport({
   function inspect(q) {
     const original = q === launch;
     const source = quoteSource(checks[q.id]?.parentCheck);
-    show(`<div class="profile" id="detailTitle">${profile(q)}</div>
+    const title = `<div class="profile" id="detailTitle">${profile(q)}</div>`;
+    show(`${demo ? title : `<a class="profileLink" href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">${title}</a>`}
+  ${original ? "" : disclosureLabel(q, true)}
   ${
     original
       ? launchStats
@@ -263,10 +325,10 @@ function mountReport({
     <div><small>After launch</small>${clock(q.delay)}</div></div>`
   }
   <p>${esc(q.body)}</p>
-  ${source ? `<small>Quote source · ${source}</small>` : ""}
-  ${original ? "" : affiliation(q)}
+  ${Object.hasOwn(profiles, q.handle) && profiles[q.handle] !== proofFor(q)?.evidence ? `<div class="profileContext">Public profile · ${esc(profiles[q.handle])}</div>` : ""}
   <div class="detailActions">${original ? "" : saveButton(q, true)}
   ${demo ? "" : `<a href="${link(q)}" target="_blank" rel="noopener">View on X ${icon("external")}</a>`}</div>
+  ${source ? `<small class="quoteSource" title="${esc(source)}">${source === "AnyAPI only" ? "Quote via AnyAPI only" : "Quote via AnyAPI · Checked with FxTwitter"}</small>` : ""}
   ${
     original
       ? ""
@@ -299,7 +361,8 @@ function mountReport({
     show(`<h2 id="detailTitle">About this report</h2>
 <p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This snapshot may omit quotes. Each portrait represents a post, and size reflects its views. A creator may post more than once.</p>
 <p>The rings estimate time after launch. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts.</p>
-<p>Views and likes are snapshot counts, not a time series. Missing X metrics may appear as zero. A quote alone doesn’t establish a partnership.</p>
+<p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
+<p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
 <p>Replay covers ${short(duration)} in about 25 seconds at 1×. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
   function highlight(i) {
     document.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
@@ -545,7 +608,7 @@ function mountReport({
   }
   const firstButton = $("#firstCreators");
   const disclosureButton = $("#disclosedCreators");
-  const hasDisclosure = (q) => relationship(q) !== "Unknown";
+  const hasDisclosure = (q) => hasAffiliation(relationship(q));
   const disclosuresAvailable = quotes.some(hasDisclosure);
   let disclosuresOnly = false;
   disclosureButton.onclick = () => {
@@ -580,12 +643,9 @@ function mountReport({
     const shortlist = tab === "saved";
     firstButton.hidden = shortlist;
     disclosureButton.hidden = shortlist || !disclosuresAvailable;
-    const disclosed = rows.filter(hasDisclosure).length;
-    const bios = rows.filter((q) => checks[q.id]?.bioChecked).length;
     $("#coverage").textContent = [
       !shortlist && early && "Earliest sampled post per creator",
-      rows.some((q) => checks[q.id]) && `Public bios available for ${bios} of ${rows.length} posts`,
-      disclosed && `${disclosed} ${disclosed === 1 ? "post" : "posts"} with disclosures about @${company}`,
+      affiliationSummary(rows, relationship),
     ].filter(Boolean).join(" · ");
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
     const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
@@ -610,7 +670,7 @@ function mountReport({
       <td>${fmt(q.likes)}</td><td>${saveButton(q)}</td></tr>`,
       )
       .join("")}</tbody></table>`
-      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? disclosuresOnly ? "No disclosures in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
+      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? disclosuresOnly ? "No affiliations in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
     if ($("#browse")) $("#browse").onclick = () => $('[data-tab="creators"]').click();
     if (focus != null)
       (
@@ -657,18 +717,13 @@ function mountReport({
         (tab === "saved" ? ",Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
-        const source = q.connection?.source || checks[q.id]?.disclosure?.source;
-        columns.push(
-          company,
-          relationship(q),
-          source === "Profile" ? "https://x.com/" + q.handle : source === "Quote" ? link(q) : "",
-        );
+        columns.push(organization(q), relationship(q), sourceURL(q));
         if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck));
-        if (tab === "saved") {
-          const note = (notes.get(key(q)) || "").replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""');
-          columns.push('"' + note + '"');
-        }
-        return columns.join(",");
+        if (tab === "saved") columns.push(notes.get(key(q)) || "");
+        return columns.map((value) => {
+          const text = String(value ?? "").replace(/^(\s*[=+@-])/, "'$1");
+          return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+        }).join(",");
       }),
     ].join("\r\n");
     const a = document.createElement("a");
