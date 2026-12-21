@@ -81,13 +81,16 @@
         <button id="clearWindow" class="boxed" hidden></button>
         <button id="firstCreators" class="boxed" aria-pressed="false">First 25 creators</button>
         <button id="disclosedCreators" class="boxed" aria-pressed="false" hidden>Affiliations</button>
-        <input placeholder="Search creators" type="search" aria-label="Search creators" />
+        <div class="searchField">
+          <input placeholder="Search creators" type="search" aria-label="Search creators" />
+          <button type="button" class="clearSearch" aria-label="Clear search"></button>
+        </div>
       </div>
       <div id="coverage" role="status"></div>
       <div id="table"></div>
     </section>
     <dialog aria-labelledby="detailTitle">
-      <button id="close" title="Close"><i data-icon="close"></i></button>
+      <button id="close" aria-label="Close" title="Close"></button>
       <div id="detail"></div>
     </dialog>
     <!-- scripts -->

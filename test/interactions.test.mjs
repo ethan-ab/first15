@@ -7,6 +7,48 @@ import { quoteBatch, postLink, extendReplay, launchWindow } from "../site/verify
 const root = "2000000000000000000";
 const links = Array.from({ length: 28 }, (_, i) => "https://x.com/demo/status/" + (BigInt(root) + BigInt(i)));
 const id = (i) => postLink(links[i]).id;
+const { installSearch, installDialog } = vm.runInNewContext(
+  readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\n({ installSearch, installDialog })",
+  { Event },
+);
+
+test("clearing a search restores focus and updates results once, respecting text composition", () => {
+  const input = new EventTarget(), clear = {};
+  const updates = [];
+  let focused = false;
+  input.focus = () => { focused = true; };
+  input.addEventListener("input", () => updates.push([input.value, focused]));
+  installSearch(input, clear);
+  input.value = "demo";
+  input.onkeydown({ key: "Escape", isComposing: true });
+  assert.equal(input.value, "demo");
+  clear.onclick();
+  focused = false;
+  input.value = "another";
+  const escape = { key: "Escape", preventDefault() {} };
+  input.onkeydown(escape);
+  input.onkeydown(escape);
+  assert.deepEqual(updates, [["", true], ["", true]]);
+});
+
+test("a backdrop click dismisses the panel but dragging text out of it does not", () => {
+  const dialog = new EventTarget(), close = {};
+  let dismissals = 0;
+  dialog.close = () => dismissals++;
+  dialog.getBoundingClientRect = () => ({ top: 20, bottom: 300, left: 20, right: 300 });
+  installDialog(dialog, close);
+  const at = (type, x) => dialog.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: 50 }));
+  at("pointerdown", 50);
+  at("click", 5);
+  at("pointerdown", 5);
+  at("click", 50);
+  assert.equal(dismissals, 0);
+  at("pointerdown", 5);
+  at("click", 5);
+  assert.equal(dismissals, 1);
+  close.onclick();
+  assert.equal(dismissals, 2);
+});
 
 test("X search uses the post time in UTC and newest-first results are batched oldest first", () => {
   const window = launchWindow("2132534213522149429");
@@ -86,14 +128,29 @@ test("adding quotes preserves provenance, orders new posts and cannot cross laun
   assert.throws(() => extendReplay(base, { ...more, quotes: [{ quotedId: id(1) }] }), /another/);
 });
 
-test("returning to the breakdown after extending a replay keeps the original benchmarks", () => {
+function libraryHelpers(items) {
   const source = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
-  const stats = vm.runInNewContext(source.split("host.addEventListener(")[0] + "\nstats", {
+  return vm.runInNewContext(source.split("host.addEventListener(")[0] + "\n({ stats, periodLabel })", {
     document: { getElementById: (key) => key === "catalog"
-      ? { textContent: JSON.stringify([base, { launch: { ...base.launch, id: id(3), likes: 30 } }]) }
+      ? { textContent: JSON.stringify(items) }
       : { cloneNode: () => ({}) } },
     location: { hash: "" }, enrichReplay: () => {},
   });
+}
+
+test("the library reports the available dates in the selected month, in UTC", () => {
+  const { periodLabel } = libraryHelpers([
+    { launch: { createdAt: "2026-12-21T23:59:59Z" } },
+    { launch: { createdAt: "2026-11-30T23:59:59Z" } },
+    base,
+  ]);
+  assert.match(periodLabel("December"), /^Dec 1\s*–\s*21, 2026$/);
+  assert.equal(periodLabel("November"), "Nov 30, 2026");
+  assert.equal(periodLabel("October"), "October");
+});
+
+test("returning to the breakdown after extending a replay keeps the original benchmarks", () => {
+  const { stats } = libraryHelpers([base, { launch: { ...base.launch, id: id(3), likes: 30 } }]);
   const [likes] = stats(extendReplay(base, more));
   assert.equal(likes.rank, 1);
   assert.equal(likes.median, 3000);
