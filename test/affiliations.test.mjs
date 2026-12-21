@@ -74,17 +74,24 @@ test("fresh links and archived evidence work for companies outside the directory
 });
 
 test("catalog enrichment keeps parent checks separate and matches distinct kinds of relationships", () => {
-  for (const [author, handle, expected] of [
-    ["satyanadella", "MSFTCopilot", "Official account"],
-    ["shivanipod", "wajo_ai", "Official account"],
-    ["canva", "MelanieCanva", "Co-founder & CEO"],
-    ["datologyai", "jaschasd", "Angel investor"],
-    ["datologyai", "leavittron", "Co-founder"],
-    ["SpaceX", "elonmusk", "CEO"],
-    ["anabology", "elonmusk", undefined],
+  // The same two accounts can appear on unrelated launches. Pin the original
+  // post and sampled author even if a later collection changes the first 25.
+  for (const [root, id, handle, name, expected] of [
+    ["2103455884366188544", "2103457604571640263", "MSFTCopilot", "Microsoft Copilot", "Official account"],
+    ["2104624129626309024", "2104640065041498528", "wajo_ai", "Fo by Wajo AI", "Official account"],
+    ["2114764275533435194", "2114770320490201093", "wajo_ai", "Fo by Wajo AI", undefined],
+    ["2115885750013321704", "2115932780563722443", "MelanieCanva", "Melanie Perkins", "Co-founder & CEO"],
+    ["2108576703014736073", "2108618160425562133", "jaschasd", "Jascha Sohl-Dickstein", "Angel investor"],
+    ["2108576703014736073", "2108746712311624007", "leavittron", "Matthew Leavitt", "Co-founder"],
+    ["2102055366724866456", "2102068280156414171", "elonmusk", "Elon Musk", "CEO"],
+    ["2103534482930491441", "2104135091417215376", "elonmusk", "Elon Musk", undefined],
   ]) {
-    const item = structuredClone(catalog.find((s) => s.launch.handle.toLowerCase() === author.toLowerCase() &&
-      s.quotes.some((q) => q.handle === handle)));
+    const source = catalog.find((s) => s.launch.id === root);
+    const item = structuredClone({
+      launch: source.launch,
+      quotes: [source.quotes.find((q) => q.id === id) || { id, handle, name }],
+      checks: { [id]: source.checks?.[id] || { parentCheck: "provider" } },
+    });
     const checks = structuredClone(item.checks);
     enrichReplay(item);
     const quote = item.quotes.find((q) => q.handle === handle);
