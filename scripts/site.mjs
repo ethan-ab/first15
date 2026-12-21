@@ -1,7 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { catalog } from "../site/catalog.mjs";
+import { catalog, originals } from "../site/catalog.mjs";
+import { auditCatalog } from "../site/audit.mjs";
 import { playground } from "../lib/report.mjs";
 const dir = new URL("../dist/site/", import.meta.url);
 mkdirSync(dir, { recursive: true });
+const csv = auditCatalog(catalog, originals);
 writeFileSync(new URL("index.html", dir), playground(catalog));
+writeFileSync(new URL("launch-audit.csv", dir), csv);
 console.log("Built LaunchReplay library with " + catalog.length + " launches.");

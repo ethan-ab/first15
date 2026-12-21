@@ -1,0 +1,45 @@
+import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
+
+const iso = (id) => new Date(postMillis(id)).toISOString();
+const link = (post) => "https://x.com/" + post.handle + "/status/" + post.id;
+
+// Keep every launch in the export, including launches without a replay.
+// The CSV uses links so spreadsheets never round 19-digit post IDs.
+export function auditCatalog(catalog, originals) {
+  const rows = [[
+    "Account", "Original X post", "Posted UTC", "Timestamp source", "Account image", "Image source",
+    "Reported quotes", "Sampled quotes", "Direct quotes verified", "Sampled within 25 minutes",
+    "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds", "Coverage",
+  ]];
+  const launches = new Set();
+  const posts = new Set();
+  for (const { launch, quotes, checks, avatars } of catalog) {
+    const { id, handle } = launch;
+    const source = originals[id];
+    if (launches.has(id) || launch.createdAt !== iso(id) ||
+        (source?.postedAt != null && source.postedAt !== Math.floor(postMillis(id) / 1000)))
+      throw Error("Duplicate launch or inconsistent publication time for " + id);
+    launches.add(id);
+    let previous = postMillis(id);
+    let verified = 0;
+    let early = 0;
+    for (const q of quotes) {
+      const time = postMillis(q.id);
+      if (posts.has(q.id) || q.quotedId !== id || time < previous || q.delay !== elapsedSeconds(q.id, id))
+        throw Error("Duplicate, misattributed or mistimed quote " + q.id + " on " + id);
+      posts.add(q.id);
+      previous = time;
+      if (["matched", "search"].includes(checks?.[q.id]?.parentCheck)) verified++;
+      if (q.delay <= 1500) early++;
+    }
+    const first = quotes[0];
+    rows.push([
+      handle, link(launch), launch.createdAt, source?.postedAt != null ? "Post ID and FxTwitter" : "Post ID only",
+      avatars?.[handle] || "", !avatars?.[handle] ? "" : source?.profileOnly || !source?.postedAt ? "Account profile" : "Original post",
+      launch.quoteCount ?? "", quotes.length, verified, early,
+      first ? link(first) : "", first ? iso(first.id) : "", first?.delay ?? "",
+      !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
+    ]);
+  }
+  return rows.map((row) => row.map((field) => '"' + String(field).replaceAll('"', '""') + '"').join(",")).join("\r\n") + "\r\n";
+}
