@@ -712,6 +712,7 @@ dialog::backdrop {
 }
 .listHead {
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 20px;
 }
@@ -752,23 +753,19 @@ dialog::backdrop {
   margin-top: 12px;
   color: #dadde2;
 }
-#firstCreators {
-  margin-right: auto;
+.listHead input {
+  margin-left: auto;
+}
+.listHead button {
   white-space: nowrap;
 }
-#firstCreators[aria-pressed="true"] {
+.listHead button[aria-pressed="true"] {
   color: var(--lime);
   border-color: #617255;
 }
 @media (max-width: 680px) {
-  .listHead {
-    flex-wrap: wrap;
-  }
   .listHead input[type="search"] {
     width: 100%;
-  }
-  #firstCreators {
-    margin-right: 0;
   }
 }
 input[type="search"] {

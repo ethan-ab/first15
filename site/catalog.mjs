@@ -30,9 +30,9 @@ for (const item of catalog) {
   const byId = new Map(item.quotes.map((q) => [q.id, q]));
   item.avatars ??= Object.create(null);
   item.checks = Object.create(null);
-  for (const { avatar, disclosure, bioChecked, ...q } of samples[id]) {
+  for (const { avatar, disclosure, bioChecked, parentCheck, ...q } of samples[id]) {
     if (avatar) item.avatars[q.handle] = avatar;
-    item.checks[q.id] = { disclosure, bioChecked };
+    item.checks[q.id] = { disclosure, bioChecked, parentCheck };
     const delay = Math.floor((postMillis(q.id) - postMillis(id)) / 1000);
     byId.set(q.id, { ...q, quotedId: id, delay });
   }

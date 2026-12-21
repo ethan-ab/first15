@@ -1,3 +1,9 @@
+function quoteSource(parentCheck) {
+  if (parentCheck === "matched") return "AnyAPI · author and quoted post matched via FxTwitter";
+  if (parentCheck === "provider") return "AnyAPI only";
+  return "";
+}
+
 function mountReport({
   launch,
   quotes,
@@ -175,7 +181,7 @@ function mountReport({
       ? esc(proof.source) + " · " + esc(proof.evidence)
       : checks[q.id]?.bioChecked === false
         ? "Profile information was unavailable. The quote alone does not establish a relationship."
-        : checked
+        : checked || checks[q.id]?.bioChecked
           ? "No clear disclosure for this account in the profile or quote at review. This does not establish independence."
           : "No company relationship data was included in this snapshot.";
     return `<div class="affiliation"><strong>Affiliation with @${company} · ${relationship(q)}</strong>
@@ -243,6 +249,7 @@ function mountReport({
   }
   function inspect(q) {
     const original = q === launch;
+    const source = quoteSource(checks[q.id]?.parentCheck);
     show(`<div class="profile" id="detailTitle">${profile(q)}</div>
   ${
     original
@@ -256,6 +263,7 @@ function mountReport({
     <div><small>After launch</small>${clock(q.delay)}</div></div>`
   }
   <p>${esc(q.body)}</p>
+  ${source ? `<small>Quote source · ${source}</small>` : ""}
   ${original ? "" : affiliation(q)}
   <div class="detailActions">${original ? "" : saveButton(q, true)}
   ${demo ? "" : `<a href="${link(q)}" target="_blank" rel="noopener">View on X ${icon("external")}</a>`}</div>
@@ -536,6 +544,15 @@ function mountReport({
     if (first.length === 25) break;
   }
   const firstButton = $("#firstCreators");
+  const disclosureButton = $("#disclosedCreators");
+  const hasDisclosure = (q) => relationship(q) !== "Unknown";
+  const disclosuresAvailable = quotes.some(hasDisclosure);
+  let disclosuresOnly = false;
+  disclosureButton.onclick = () => {
+    disclosuresOnly = !disclosuresOnly;
+    disclosureButton.setAttribute("aria-pressed", disclosuresOnly);
+    renderTable();
+  };
   let early = false;
   firstButton.onclick = () => {
     early = !early;
@@ -550,7 +567,8 @@ function mountReport({
     return (early && tab === "creators" ? first : quotes)
       .filter(
         (q) =>
-          (tab === "creators" || saved.has(key(q))) && (q.name + " " + q.handle).toLowerCase().includes(term),
+          (tab === "creators" ? !disclosuresOnly || hasDisclosure(q) : saved.has(key(q))) &&
+          (q.name + " " + q.handle).toLowerCase().includes(term),
       )
       .sort((a, b) =>
         a[order] == null ? Number(b[order] != null) : b[order] == null ? -1 : dir * (a[order] - b[order]),
@@ -561,9 +579,12 @@ function mountReport({
     renderTotals(rows);
     const shortlist = tab === "saved";
     firstButton.hidden = shortlist;
-    const disclosed = rows.filter((q) => relationship(q) !== "Unknown").length;
+    disclosureButton.hidden = shortlist || !disclosuresAvailable;
+    const disclosed = rows.filter(hasDisclosure).length;
+    const bios = rows.filter((q) => checks[q.id]?.bioChecked).length;
     $("#coverage").textContent = [
       !shortlist && early && "Earliest sampled post per creator",
+      rows.some((q) => checks[q.id]) && `Public bios available for ${bios} of ${rows.length} posts`,
       disclosed && `${disclosed} ${disclosed === 1 ? "post" : "posts"} with disclosures about @${company}`,
     ].filter(Boolean).join(" · ");
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
@@ -589,7 +610,7 @@ function mountReport({
       <td>${fmt(q.likes)}</td><td>${saveButton(q)}</td></tr>`,
       )
       .join("")}</tbody></table>`
-      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
+      : `<div class="empty">${search.value ? "No creators found." : !shortlist ? disclosuresOnly ? "No disclosures in this selection." : "No direct quotes in this snapshot." : `${icon("save")}<h2>No saved creators yet</h2>Bookmark someone to keep their post and add a private note.<br><button class="boxed" id="browse">Browse creators</button>`}</div>`;
     if ($("#browse")) $("#browse").onclick = () => $('[data-tab="creators"]').click();
     if (focus != null)
       (
@@ -629,8 +650,10 @@ function mountReport({
   );
   $("#export").onclick = () => {
     const rows = tab === "map" ? visible() : tableRows();
+    const includeSource = quotes.some((q) => checks[q.id]?.parentCheck);
     const csv = [
       "Creator,Followers,Quote views,Likes,Delay in seconds,Post,Company handle,Affiliation,Source" +
+        (includeSource ? ",Quote source" : "") +
         (tab === "saved" ? ",Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
@@ -640,6 +663,7 @@ function mountReport({
           relationship(q),
           source === "Profile" ? "https://x.com/" + q.handle : source === "Quote" ? link(q) : "",
         );
+        if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck));
         if (tab === "saved") {
           const note = (notes.get(key(q)) || "").replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""');
           columns.push('"' + note + '"');

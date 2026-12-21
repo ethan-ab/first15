@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { catalog } from "../site/catalog.mjs";
 import { playground } from "../lib/report.mjs";
@@ -42,13 +43,28 @@ test("the library contains distinct, source-linked launches with dated metrics a
 });
 
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {
+  const samples = JSON.parse(readFileSync(new URL("../site/samples.json", import.meta.url), "utf8"));
   const replays = items.filter((s) => s.quotes.length);
-  assert.ok(replays.length >= 14);
+  assert.ok(replays.length >= 50);
+  const postIds = new Set();
+  for (const [root, sample] of Object.entries(samples)) {
+    const item = replays.find((s) => s.launch.id === root);
+    assert.ok(item && sample.length > 0 && sample.length <= 25);
+    assert.equal(new Set(sample.map((q) => q.handle.toLowerCase())).size, sample.length);
+    for (const q of sample) {
+      assert.ok(["matched", "provider"].includes(q.parentCheck));
+      assert.ok(item.quotes.some((row) => row.id === q.id));
+      assert.ok(!postIds.has(q.id));
+      postIds.add(q.id);
+    }
+  }
   for (const item of replays) {
     assert.deepEqual(normalize(item, { allowMissingFollowers: true }).quotes, item.quotes);
     assert.ok(item.quotes.length > 0);
     for (const q of item.quotes) {
       assert.equal(q.quotedId, item.launch.id);
+      const sample = samples[item.launch.id]?.find((row) => row.id === q.id);
+      assert.equal(item.checks[q.id]?.parentCheck, sample?.parentCheck);
       if (item.avatars[q.handle])
         assert.match(item.avatars[q.handle], /^https:\/\/pbs\.twimg\.com\/profile_images\//);
       if (item.checks[q.id]) {
@@ -59,6 +75,30 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
       }
     }
   }
+});
+
+test("quote provenance survives mixed samples independently of profile or affiliation data", () => {
+  const item = items.find((s) => s.quotes.length >= 3);
+  const quotes = item.quotes.slice(0, 3).map((q) => ({ ...q, followers: null }));
+  const [matched, provider, legacy] = quotes;
+  const checks = {
+    [matched.id]: { parentCheck: "matched", bioChecked: false },
+    [provider.id]: { parentCheck: "provider", bioChecked: true },
+  };
+  const input = { ...item, quotes, checks, avatars: {} };
+  const page = playground([input]);
+  const [output] = JSON.parse(page.split('id="catalog">')[1].split("</script>")[0]);
+  assert.deepEqual(output.checks, checks);
+  assert.deepEqual(output.avatars, {});
+  assert.deepEqual(output.quotes, quotes);
+
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const source = vm.runInNewContext(app + "\nquoteSource");
+  assert.match(source(output.checks[matched.id].parentCheck), /matched via FxTwitter/);
+  assert.equal(source(output.checks[provider.id].parentCheck), "AnyAPI only");
+  assert.equal(source(output.checks[legacy.id]?.parentCheck), "");
+  checks[provider.id].parentCheck = "verified";
+  assert.throws(() => playground([input]), /Invalid quote parent check/);
 });
 
 test("catalog escapes script delimiters and ignores extra fields", () => {

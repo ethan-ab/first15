@@ -23,11 +23,16 @@ const number = (n) => n.toLocaleString("en-US");
 const external = 'target="_blank" rel="noopener noreferrer"';
 const actions = `<a class="github" href="${repo}" ${external}>GitHub ↗</a>
 <button id="analyze" class="boxed">+ Analyze<span> a launch</span></button>`;
+const collections = new Map([
+  ["#replays", "Quote replay"],
+  ["#disclosures", "Disclosures"],
+]);
+const disclosureCount = (s) => Object.values(s.checks || {}).filter((c) => c.disclosure).length;
 let active,
   localReport,
   query = "",
   order = "featured",
-  filter = location.hash === "#replays" ? "Quote replay" : "All",
+  filter = collections.get(location.hash) || "All",
   returnY = 0,
   lastCard;
 const startDate = "2026-09-21",
@@ -47,6 +52,7 @@ const pageSize = 36;
 const filters = {
   All: () => true,
   "Quote replay": (s) => s.quotes.length > 0,
+  Disclosures: (s) => disclosureCount(s) > 0,
   "Under 30s": (s) => s.seconds > 0 && s.seconds < 30,
   "30–60s": (s) => s.seconds >= 30 && s.seconds <= 60,
   "Over 60s": (s) => s.seconds > 60,
@@ -98,9 +104,11 @@ function thumbnail(item) {
 }
 function card(item) {
   const { launch: l, quotes } = item;
+  const count = disclosureCount(item);
+  const badge = count ? count + (count === 1 ? " disclosure" : " disclosures") : "Replay";
   return `<a href="#launch/${l.id}" class="launchCard">
  ${thumbnail(item)}<h2>${escapeHtml(l.title)}</h2>
- <div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">Replay</span>' : ""}</div>
+ <div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">' + badge + '</span>' : ""}</div>
  <div class="numbers">${compact.format(l.views)} views <span>·</span> ${l.quoteCount != null ? number(l.quoteCount) + " quotes <span>·</span> " : ""}${compact.format(l.likes)} likes</div></a>`;
 }
 function updateLibrary(reset = true) {
@@ -156,7 +164,7 @@ function library() {
  <div id="cards"></div>
  <div id="pager"><button class="boxed" id="prev">← Previous</button><span id="pageNo"></span><button class="boxed" id="next">Next →</button></div>
  <div id="empty" hidden>No matches. <button class="boxed" id="clear">Reset filters</button></div>
- <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Only launches with checked posts have a quote replay.</footer>`;
+ <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Replays show sampled quotes and may miss earlier posts.</footer>`;
   el("#period").value = period;
   el("#sort").value = order;
   el("#search").value = query;
@@ -184,9 +192,8 @@ function library() {
     };
   function applyFilter(value) {
     filter = value;
-    if (filter === "Quote replay" || location.hash === "#replays") {
-      history.replaceState(null, "", filter === "Quote replay" ? "#replays" : "#library");
-    }
+    const hash = [...collections].find(([, label]) => label === filter)?.[0];
+    if (hash || collections.has(location.hash)) history.replaceState(null, "", hash || "#library");
     updateLibrary();
   }
   el("#filter").onchange = (event) => applyFilter(event.target.value);
@@ -195,7 +202,7 @@ function library() {
   });
   el("#clear").onclick = () => {
     filter = "All";
-    if (location.hash === "#replays") history.replaceState(null, "", "#library");
+    if (collections.has(location.hash)) history.replaceState(null, "", "#library");
     query = el("#search").value = "";
     period = el("#period").value = "All dates";
     order = el("#sort").value = "featured";
@@ -250,7 +257,14 @@ function benchmark({ label, total, rate, median }) {
  <strong>${rateText(rate)}</strong><span>${rateText(median)}</span></div>`;
 }
 function breakdown(item) {
-  const disclosures = Object.values(item.checks || {}).filter((c) => c.disclosure).length;
+  const checks = Object.values(item.checks || {});
+  const disclosures = disclosureCount(item);
+  const matched = checks.filter((c) => c.parentCheck === "matched").length;
+  const provider = checks.filter((c) => c.parentCheck === "provider").length;
+  const provenance = [
+    matched && `${matched} cross-checked via FxTwitter`,
+    provider && `${provider} from AnyAPI only`,
+  ].filter(Boolean).join(" · ");
   const early = item.quotes.filter((q) => q.delay <= 1500).length;
   const { launch: l, quotes, slug, via, imageSource } = item;
   const rows = stats(item);
@@ -267,6 +281,7 @@ function breakdown(item) {
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " disclosure" : " disclosures") : ""}</p>` : ""}
+ ${provenance ? `<p class="context">${provenance}</p>` : ""}
  <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
  <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
  <a href="${x}" ${external}>Original post ↗</a></div>
@@ -297,6 +312,11 @@ function frame() {
 }
 function route() {
   active?.dispose();
+  const collection = collections.get(location.hash);
+  if (collection && collection !== filter) {
+    filter = collection;
+    page = 0;
+  }
   const [, mode, id] = /^#(launch|replay)\/(\d+)$/.exec(location.hash) || [];
   const item = gallery.find((s) => s.launch.id === id);
   const report =
@@ -307,7 +327,7 @@ function route() {
     el(".brand").outerHTML =
       `<a class="back" href="${item ? "#launch/" + id : "#library"}">← ${item ? "Breakdown" : "Library"}</a>`;
     el(".actions").insertAdjacentHTML("afterbegin", actions);
-    active = mountReport(structuredClone(item ? { ...report, checked: true } : report));
+    active = mountReport(structuredClone(report));
     if (!item && report.checked)
       el(".meta").insertAdjacentHTML(
         "beforeend",
