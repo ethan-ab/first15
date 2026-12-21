@@ -284,6 +284,7 @@ aside {
   min-height: 34px;
 }
 #openReposts:hover, .repostSource:hover { color: #b6ddff; }
+#repostProgress { font-variant-numeric: tabular-nums; }
 #openReposts span[aria-hidden] { font-size: 19px; }
 #openReposts svg, .repostSource svg { width: 16px; height: 16px; }
 #mix small {
@@ -299,6 +300,15 @@ aside {
 .mixed .wire:not(.hot,.repost) { stroke: #779e5e; }
 .mixed .wire.repost { stroke: #437ba9; }
 .mixed .wire.repost.hot { stroke: #70baff; }
+@media (prefers-reduced-motion: no-preference) {
+  .node.repost.arriving { animation: revealRepost 300ms ease-out; }
+  .wire.repost.arriving { animation: revealWire 240ms ease-out; }
+  @keyframes revealRepost {
+    from { opacity: 0; scale: .65; }
+    to { opacity: 1; scale: 1; }
+  }
+  @keyframes revealWire { from { opacity: 0; } }
+}
 .mixed .node.repost img {
   box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 4px #70baff;
 }
