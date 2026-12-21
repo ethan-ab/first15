@@ -7,7 +7,7 @@ import { render } from "../lib/report.mjs";
 import { fetchLaunch } from "../lib/x.mjs";
 import { parseArgs } from "node:util";
 
-const help = `First15 · Analyze X launches locally
+const help = `LaunchReplay · Analyze X launches locally
 
 first15 analyze <file.json | X post URL> [--out report.html] [--json-out snapshot.json] [--force]
 first15 compare <a.json> <b.json> [more.json ...]
@@ -108,6 +108,6 @@ async function run() {
   );
 }
 run().catch((e) => {
-  console.error("First15:", e.message);
+  console.error("LaunchReplay:", e.message);
   process.exitCode = 1;
 });

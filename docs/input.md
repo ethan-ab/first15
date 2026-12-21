@@ -1,4 +1,4 @@
-# First15 local JSON import
+# LaunchReplay local JSON import
 
 Save one JSON object with a `launch` post and a `quotes` array of 0–5,000 posts. The [JSON Schema](input.schema.json) accepts only the fields listed here.
 

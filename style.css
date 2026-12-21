@@ -975,6 +975,18 @@ td:nth-child(5) {
   }
 }
 @media (max-width: 630px) {
+  .brand {
+    font-size: 20px;
+    padding-right: 0;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  header:has(.brand) #export {
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+  }
   #info span,
   .time small {
     display: none;

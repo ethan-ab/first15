@@ -1,6 +1,6 @@
-# Contributing to First15
+# Contributing to LaunchReplay
 
-Use Node.js 22 or newer and run commands from the repository root. First15 uses ES modules and has no dependencies. Skip the install step.
+Use Node.js 22 or newer and run commands from the repository root. LaunchReplay uses ES modules and has no dependencies. Skip the install step.
 
 ## Work offline
 
