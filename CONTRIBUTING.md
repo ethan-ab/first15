@@ -37,6 +37,15 @@ Run `npm run preview -- https://x.com/liquidai/status/2120947649994228088` with 
 
 Keep the poster and MP4 together for GIFs. For text-only posts keep the original text. The existing `"preview":"title"` entries mark older Gridd records with no archived media or text. Check the original post for new entries. Run `npm run demo` to validate the catalog and inspect the card and launch page.
 
+## Refreshing launch metrics
+
+```sh
+node scripts/refresh-metrics.mjs reports/metrics.jsonl
+node scripts/refresh-metrics.mjs reports/metrics.jsonl --apply
+```
+
+The first command sends each public post ID to FxTwitter and stores the counts with the time they were read. Run it again to retry failures or resume. The second writes them to `site/recent.json` and `site/launches.json`. Use a new cache file for each refresh. Never enter a `capturedAt` by hand.
+
 ## Before opening a pull request
 
 - Add offline tests for changed behavior. Use synthetic data and mock network calls. Escape untrusted post content in HTML.

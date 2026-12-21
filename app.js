@@ -297,15 +297,31 @@ function mountReport({
     );
   const storageKey = "first15:" + (demo ? "demo:" : "") + launch.id + ":";
   const notes = new Map(),
-    saved = new Set();
+    saved = new Set(),
+    savedAt = new Map();
   const creators = new Set(quotes.map(key));
+  // Read each list separately so damaged notes cannot hide saved creators.
+  function stored(name, valid) {
+    try {
+      const rows = JSON.parse(localStorage.getItem(storageKey + name) || "[]");
+      return Array.isArray(rows) ? rows.filter(valid) : [];
+    } catch {
+      return [];
+    }
+  }
+  const isPair = (row) => Array.isArray(row) && row.length === 2 && row.every((v) => typeof v === "string");
+  let temporary = false; // Storage failed. Keep this tab's changes in memory.
+  // Another tab may have saved since this page opened. Read again before each write.
   // Keep the full launch history when a refreshed snapshot omits creators.
-  try {
-    for (const [k, n] of JSON.parse(localStorage.getItem(storageKey + "notes") || "[]"))
-      if (typeof k === "string" && typeof n === "string") notes.set(k, n);
-    for (const k of JSON.parse(localStorage.getItem(storageKey + "saved") || "[]"))
-      if (typeof k === "string") saved.add(k);
-  } catch {}
+  function loadSaved() {
+    if (temporary) return;
+    for (const list of [saved, notes, savedAt]) list.clear();
+    for (const k of stored("saved", (k) => typeof k === "string")) saved.add(k);
+    for (const [k, n] of stored("notes", isPair)) notes.set(k, n);
+    for (const [k, at] of stored("savedAt", isPair))
+      if (saved.has(k) && Number.isFinite(Date.parse(at))) savedAt.set(k, at);
+  }
+  loadSaved();
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
@@ -395,25 +411,52 @@ function mountReport({
     $("#count").textContent = count;
     $("#count").hidden = !count;
   }
-  function persist(q) {
-    if (saved.has(key(q))) saved.delete(key(q));
-    else saved.add(key(q));
-    try {
-      localStorage.setItem(storageKey + "saved", JSON.stringify([...saved]));
-    } catch {
-      $("#info span").textContent = "Temporary bookmarks";
-    }
+  function savedLabel(q) {
+    if (!saved.has(key(q))) return "";
+    const at = savedAt.get(key(q));
+    return at
+      ? "Saved " + new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+      : "Save date not recorded";
+  }
+  function showSaved() {
     showCount();
     document.querySelectorAll("[data-save]").forEach((el) => {
-      if (key(quotes[el.dataset.save]) !== key(q)) return;
-      el.setAttribute("aria-pressed", saved.has(key(q)));
-      if (el.querySelector("span"))
-        el.querySelector("span").textContent = saved.has(key(q)) ? "Saved" : "Save creator";
-      el.title = (saved.has(key(q)) ? "Unsave" : "Save") + " @" + q.handle;
+      const q = quotes[el.dataset.save];
+      const on = saved.has(key(q));
+      el.setAttribute("aria-pressed", on);
+      if (el.querySelector("span")) el.querySelector("span").textContent = on ? "Saved" : "Save creator";
+      el.title = (on ? "Unsave" : "Save") + " @" + q.handle;
     });
-    if (dialog.open && $("#noteArea")) $("#noteArea").hidden = !saved.has(key(q));
     if (tab === "saved" && !dialog.open) renderTable();
   }
+  function persist(q) {
+    const on = !saved.has(key(q));
+    loadSaved();
+    if (on && !saved.has(key(q))) {
+      saved.add(key(q));
+      savedAt.set(key(q), new Date().toISOString());
+    } else if (!on) {
+      saved.delete(key(q));
+      savedAt.delete(key(q));
+    }
+    try {
+      localStorage.setItem(storageKey + "saved", JSON.stringify([...saved]));
+      localStorage.setItem(storageKey + "savedAt", JSON.stringify([...savedAt]));
+    } catch {
+      temporary = true;
+      $("#info span").textContent = "Temporary bookmarks";
+    }
+    showSaved();
+    if (dialog.open && $("#noteArea")) {
+      $("#noteArea").hidden = !on;
+      $("#savedDate").textContent = savedLabel(q);
+    }
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key && !event.key.startsWith(storageKey)) return;
+    loadSaved();
+    showSaved();
+  }, { signal: events.signal });
   function show(html) {
     stop();
     $("#detail").innerHTML = html;
@@ -450,6 +493,7 @@ function mountReport({
     <label for="notes">Private note</label>
     <textarea id="notes" rows="3" maxlength="800" placeholder="Why would you reach out to ${esc(q.name.split(" ")[0])}?">${esc(notes.get(key(q)) || "")}</textarea>
     <small id="status">Stored in this browser</small>
+    <small id="savedDate">${savedLabel(q)}</small>
   </div>`
   }`);
     if (original) showLaunchMedia?.($("#detail p"));
@@ -459,11 +503,13 @@ function mountReport({
           key(quotes[cell.dataset.open]) === key(q))
         : [];
       $("#notes").oninput = (e) => {
+        loadSaved();
         notes.set(key(q), e.target.value);
         try {
           localStorage.setItem(storageKey + "notes", JSON.stringify([...notes]));
           $("#status").textContent = "Saved in this browser";
         } catch {
+          temporary = true;
           $("#status").textContent = "Temporary note · Storage unavailable";
         }
         for (const cell of noteCells) cell.textContent = e.target.value;
@@ -798,7 +844,7 @@ function mountReport({
     <tbody>${rows
       .map(
         (q) => `<tr data-open="${q.i}">
-      <td><button class="profile" data-open="${q.i}">${profile(q)}</button>${disclosureLabel(q)}</td>
+      <td><button class="profile" data-open="${q.i}">${profile(q)}</button>${disclosureLabel(q)}${shortlist ? `<small class="savedDate">${savedLabel(q)}</small>` : ""}</td>
       <td><button class="excerpt${shortlist ? " note" : ""}" data-open="${q.i}"${shortlist ? ' aria-label="Edit note for @' + q.handle + '"' : ""}>${shortlist ? esc(notes.get(key(q)) || "") : excerpt(q)}</button></td>
       <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
       <td><span class="meter"><i style="width:${(100 * q.views) / maxViews}%"></i></span>${fmt(q.views)}</td>
@@ -849,12 +895,17 @@ function mountReport({
     const csv = [
       "Creator,Followers,Quote views,Likes,Delay in seconds,Post,Company handle,Affiliation,Source" +
         (includeSource ? ",Quote source" : "") +
-        (tab === "saved" ? ",Private note" : ""),
+        ",Launched at (UTC),Posted at (UTC)" +
+        (tab === "saved" ? ",Saved at (UTC),Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
         columns.push(organization(q), relationship(q), sourceURL(q));
         if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck));
-        if (tab === "saved") columns.push(notes.get(key(q)) || "");
+        for (const post of [launch, q]) {
+          const ms = demo ? NaN : published(post);
+          columns.push(Number.isFinite(ms) ? new Date(ms).toISOString() : "");
+        }
+        if (tab === "saved") columns.push(savedAt.get(key(q)) || "", notes.get(key(q)) || "");
         return columns.map((value) => {
           const text = String(value ?? "").replace(/^(\s*[=+@-])/, "'$1");
           return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;

@@ -20,7 +20,8 @@ for (const row of recent) {
       ...(quoteCount != null ? { quoteCount } : {}),
     },
     ...meta,
-    snapshot: "2026-12-21",
+    // Without a recorded capture time the age of these counts is unknown.
+    ...(meta.capturedAt ? { snapshot: meta.capturedAt.slice(0, 10) } : {}),
     quotes: [],
   });
 }

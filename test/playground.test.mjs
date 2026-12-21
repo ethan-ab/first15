@@ -56,8 +56,15 @@ test("the library contains distinct, source-linked launches with dated metrics a
     else assert.ok(["gridd", "animatiq", "doomers", "fx"].includes(item.via));
     const date = new Date(Number(BigInt(launch.id) >> 22n) + 1288834974657).toISOString();
     assert.equal(date.slice(0, 19), launch.createdAt.slice(0, 19));
-    assert.match(snapshot, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(snapshot >= date.slice(0, 10));
+    if (item.capturedAt) {
+      assert.equal(snapshot, item.capturedAt.slice(0, 10));
+      assert.ok(item.capturedAt > launch.createdAt);
+      for (const n of [launch.views, launch.likes, launch.quoteCount, item.reposts, item.replies, item.bookmarks])
+        assert.ok(Number.isSafeInteger(n) && n >= 0, "Incomplete refresh for " + launch.id);
+    } else if (snapshot) {
+      assert.match(snapshot, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(snapshot >= date.slice(0, 10));
+    }
     for (const n of [launch.quoteCount, launch.likes, item.reposts, item.replies, item.bookmarks].filter(
       (n) => n != null,
     ))
@@ -66,6 +73,8 @@ test("the library contains distinct, source-linked launches with dated metrics a
     else if (poster) assert.match(poster, /^https:\/\/pbs\.twimg\.com\//);
     else assert.ok(launch.body || (item.via === "gridd" && launch.title));
   }
+  // Removed posts keep their last counts, but almost every launch needs a dated refresh.
+  assert.ok(items.filter((s) => s.capturedAt).length / items.length > 0.95);
   new vm.Script(program);
   assert.doesNotMatch(html, /<script[^>]+src=|XMLHttpRequest/);
   assert.equal(program.match(/fetch\(/g).length, 1);
@@ -270,7 +279,7 @@ const early = JSON.parse(readFileSync(new URL("../site/early.json", import.meta.
 
 test("Claude widgets replay starts with verified launch-minute quotes instead of a two-day gap", () => {
   const { launch, quotes, checks } = items.find((item) => item.launch.id === "2132534213522149429");
-  assert.equal(launch.quoteCount, 4220);
+  assert.ok(launch.quoteCount >= 4220);
   assert.equal(quotes.length, 25);
   assert.equal(quotes[0].id, "2132534276688105889");
   assert.equal(quotes[0].delay, 15);
