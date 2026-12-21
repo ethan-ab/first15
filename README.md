@@ -2,11 +2,15 @@
 
 See who quoted an X launch, what they wrote and how soon they posted. Compare launches to find creators who show up repeatedly.
 
-**[Open the playground](https://ethan-ab.github.io/first15/)** · [Download the offline demo](https://github.com/ethan-ab/first15/releases/latest/download/First15.html) · [Input format](docs/input.md)
+**[Browse the launch library](https://ethan-ab.github.io/first15/)** · [Replay Treg’s launch](https://ethan-ab.github.io/first15/#replay/2134967586010054736) · [Input format](docs/input.md)
 
-Click the launch title to choose from five fictional examples, then press play. **Analyze your own** opens a JSON snapshot directly in your browser. The file stays on your device. Pasting an X URL generates a local CLI command. The site never asks for API keys.
+Explore 61 public product launches on X. Search for a company, filter by video length or sort by quote rate. Open a launch to study its pitch, see the original post and compare engagement per 10,000 views with the median of the other launches. The library excludes missing metrics from the median. Snapshot dates vary.
 
-![Launch replay with creator positions, quote posts and a timeline](docs/launch-map.png)
+![First15 launch library showing the original previews and engagement counts](docs/library.png)
+
+[Kuchi](https://kuchi.kalarislabs.com/videos) provides video previews, source links and aggregate counts for 60 entries. The [Treg Smart Router announcement](https://x.com/treg_ai/status/2134967586010054736) also includes a replay of 18 sampled direct quotes out of 106 reported at capture. Each excerpt links to its original post. The library loads remote images from Kuchi, X and Unavatar. Some media may become unavailable.
+
+**Analyze your own** opens a JSON snapshot directly in your browser. Your file stays on your device. Pasting an X URL generates a local CLI command. The site never asks for API keys. The separate [offline demo](https://github.com/ethan-ab/first15/releases/latest/download/First15.html) uses fictional data.
 
 ## Create a report
 
@@ -63,9 +67,9 @@ npm run build
 npm run demo
 ```
 
-The build produces a single offline report at `dist/First15.html`. The demo command builds the playground at `dist/site/index.html`. Open either file directly. CI tests Node 22 and 24 before publishing only `dist/site` to GitHub Pages from `main`.
+The build produces a single offline report at `dist/First15.html`. The demo command builds the launch library at `dist/site/index.html`. Open either file directly. CI tests Node 22 and 24 before publishing only `dist/site` to GitHub Pages from `main`.
 
-The sample picker takes inspiration from [Mermaid Live Editor](https://mermaid.live/edit). [Excalidraw](https://github.com/excalidraw/excalidraw) inspired the local file workflow.
+[Excalidraw](https://github.com/excalidraw/excalidraw) inspired the local file workflow.
 
 ## License
 
