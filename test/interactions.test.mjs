@@ -2,11 +2,34 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { quoteBatch, postLink, extendReplay } from "../site/verify.mjs";
+import { quoteBatch, postLink, extendReplay, launchWindow } from "../site/verify.mjs";
 
 const root = "2000000000000000000";
 const links = Array.from({ length: 28 }, (_, i) => "https://x.com/demo/status/" + (BigInt(root) + BigInt(i)));
 const id = (i) => postLink(links[i]).id;
+
+test("X search uses the post time in UTC and newest-first results are batched oldest first", () => {
+  const window = launchWindow("2132534213522149429");
+  assert.ok(window.start.startsWith("2026-12-14T17:52:31."));
+  assert.equal(Date.parse(window.end) - Date.parse(window.start), 1500000);
+  const params = new URL(window.url).searchParams;
+  assert.equal(params.get("f"), "live");
+  assert.equal(params.get("q"), "quoted_tweet_id:2132534213522149429 since_time:1797270751 until_time:1797272252");
+  const batch = quoteBatch(links.toReversed().join("\n"), root);
+  assert.deepEqual(batch.ids, links.slice(1, 26).map((url) => postLink(url).id));
+  assert.deepEqual(batch.rest, links.slice(26));
+});
+
+test("late samples are flagged, stale aggregate counts are omitted and missing data stays unknown", () => {
+  const coverage = vm.runInNewContext(readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\nsampleCoverage");
+  const late = coverage({ quoteCount: 4220 }, [{ delay: 185580 }]);
+  assert.equal(late.count, "1 of 4,220 reported quotes sampled");
+  assert.equal(late.timing, "Earliest sampled quote +2d 3h 33m");
+  assert.equal(late.late, true);
+  assert.equal(coverage({}, [{ delay: 1500 }]).late, false);
+  assert.equal(coverage({ quoteCount: 1 }, [{ delay: 1 }, { delay: 2 }]).count, "2 sampled quotes");
+  assert.equal(coverage({}, []).timing, "No quote data in this sample.");
+});
 
 test("the first batch skips duplicates, the original and archived links, preserving overflow in order", () => {
   const pasted = [links[0], links[1], links[2].slice(8), ...links.slice(2)].join("\n");
@@ -19,6 +42,22 @@ test("the first batch skips duplicates, the original and archived links, preserv
   assert.throws(() => quoteBatch(links[1], root, [{ id: id(1) }]), /already/);
   assert.throws(() => quoteBatch("https://fake-x.com/demo/status/" + id(1), root), /direct X/);
   assert.equal(postLink(links[0].slice(8)).url, links[0]);
+});
+
+test("activity bars start at an observed time, including the last second of the replay", () => {
+  const bins = vm.runInNewContext(readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\ntimelineBins");
+  const posts = [15, 16, 25, 120].map((delay) => ({ delay }));
+  assert.deepEqual(Array.from(bins(posts, 120), (b) => [b.first, b.count]), [[15, 2], [25, 1], [120, 1]]);
+  assert.equal(bins([], 60).length, 0);
+});
+
+test("short timelines keep six distinct tick labels", () => {
+  const short = vm.runInNewContext(readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\nshortTime");
+  assert.deepEqual([0, 24, 48, 72, 96, 120].map(short), ["0", "24s", "48s", "1:12", "1:36", "2m"]);
+  for (let duration = 60; duration <= 3600; duration += 60) {
+    const ticks = Array.from({ length: 6 }, (_, index) => short(index * duration / 5));
+    assert.equal(new Set(ticks).size, ticks.length);
+  }
 });
 
 const base = {
@@ -36,7 +75,12 @@ test("adding quotes preserves provenance, orders new posts and cannot cross laun
   assert.deepEqual(extended.quotes.map((q) => q.id), [id(1), id(2)]);
   assert.equal(extended.added, 1);
   assert.equal(extendReplay(extended, more).added, 1);
-  assert.equal(extended.checks, base.checks);
+  assert.deepEqual(extended.checks, base.checks);
+  const check = { parentCheck: "direct", bioChecked: false };
+  const verified = extendReplay(base, { ...more, checks: { [id(1)]: check, [id(2)]: check } });
+  assert.equal(verified.checks[id(1)], check);
+  assert.equal(verified.checks[id(2)].parentCheck, "provider");
+  assert.equal(base.checks[id(1)], undefined);
   assert.equal(base.quotes.length, 1);
   assert.throws(() => extendReplay(base, { ...more, launch: { id: root, handle: "other" } }), /author/);
   assert.throws(() => extendReplay(base, { ...more, quotes: [{ quotedId: id(1) }] }), /another/);

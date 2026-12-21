@@ -398,19 +398,6 @@ footer a {
   background: white;
   box-shadow: 0 0 0 1px #10111380;
 }
-.meta {
-  flex-wrap: wrap;
-}
-@media (min-width: 601px) {
-  .meta > span::before {
-    content: "· ";
-  }
-}
-@media (max-width: 600px) {
-  .meta > span {
-    flex-basis: 100%;
-  }
-}
 #close {
   font-size: 23px;
 }
@@ -597,6 +584,23 @@ dialog:has(.analysis) #close {
 #detail .analysis p {
   margin: 8px 0 0;
   white-space: normal;
+}
+.searchWindows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.searchWindows a {
+  color: var(--lime);
+  padding-block: 8px;
+  white-space: nowrap;
+}
+.searchWindows a:hover {
+  text-decoration: underline;
 }
 #detail #discovery p {
   font-size: 14px;

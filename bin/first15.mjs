@@ -14,7 +14,9 @@ first15 compare <a.json> <b.json> [more.json ...]
 first15 demo [--out report.html] [--force]
 
 Only a live X URL uses X_BEARER_TOKEN. X may charge for reads.
---max-pages N   live only, 1–50 quote pages, up to 100 posts per page (default 1)
+Live analysis searches the first 25 minutes for up to 25 distinct creators.
+--max-pages N   live only, 1–50 pages, up to 100 posts per page (default 1)
+--quote-pages   use unbounded-time quote pages instead of launch-window search
 --force         replace existing output files
 --avatars DIR   embed matching local HANDLE.jpg avatars
 Compare writes JSON to stdout. Reports open offline.`;
@@ -39,6 +41,7 @@ async function run() {
       force: { type: "boolean" },
       avatars: { type: "string" },
       "max-pages": { type: "string" },
+      "quote-pages": { type: "boolean" },
       "json-out": { type: "string" },
     },
   });
@@ -58,6 +61,7 @@ async function run() {
       input,
     )?.[1];
   if (live && !id) throw new Error("Expected https://x.com/handle/status/123");
+  if (!live && values["quote-pages"]) throw new Error("--quote-pages requires an X URL");
   const maxPages = Number(values["max-pages"] ?? 1);
   if (
     !Number.isInteger(maxPages) ||
@@ -90,9 +94,11 @@ async function run() {
     await mkdir(dirname(path), { recursive: true });
   }
   const raw = live
-    ? await fetchLaunch(id, { token: process.env.X_BEARER_TOKEN, maxPages })
+    ? await fetchLaunch(id, { token: process.env.X_BEARER_TOKEN, maxPages, quotePages: values["quote-pages"] })
     : await load(cmd === "demo" ? new URL("../examples/demo.json", import.meta.url) : input);
   const data = normalize(raw);
+  if (live && !values["quote-pages"] && !data.quotes.length)
+    console.warn("No direct quotes found in the launch window. Earlier activity is unknown.");
   if (raw.demo === true) data.demo = true;
   const html = render(data, values.avatars);
   const opts = { flag: values.force ? "w" : "wx", mode: 0o600 };

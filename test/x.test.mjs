@@ -22,7 +22,50 @@ function mock(...pages) {
   return { calls, token, fetchImpl };
 }
 
-test("maps expanded authors and metrics, defaults to one direct quote page", async () => {
+test("launch search combines pages before selecting the earliest 25 distinct direct quote authors", async () => {
+  const users = Array.from({ length: 28 }, (_, i) => ({ id: String(i + 2), username: "fan" + i }));
+  const rows = users.map((user, i) => ({
+    ...row, author_id: user.id, id: String(100 + i), referenced_tweets: [{ type: "quoted", id }],
+    created_at: new Date(Date.parse(root.data.created_at) + 1000 * (i + 1)).toISOString(),
+  }));
+  const common = { includes: { users: [...users, ...includes.users] }, meta: { next_token: "more+" } };
+  const options = mock(root, { ...common, data: rows.slice(5).reverse() }, { ...common, data: [
+    { ...rows[0], id: "200", created_at: row.created_at },
+    ...rows.slice(0, 5).reverse(),
+  ] });
+  const result = await fetchLaunch(id, { ...options, maxPages: 5, now: Date.parse("2026-01-03") });
+  assert.deepEqual(result.quotes.map((q) => q.id), rows.slice(0, 25).map((q) => q.id));
+  assert.equal(options.calls.length, 3);
+  const { pathname, searchParams } = options.calls[1].url;
+  assert.equal(pathname, "/2/tweets/search/recent");
+  assert.equal(searchParams.get("query"), `quotes_of_tweet_id:${id} -is:retweet -is:reply`);
+  assert.equal(searchParams.get("start_time"), "2026-01-01T00:00:00.000Z");
+  assert.equal(searchParams.get("end_time"), "2026-01-01T00:25:01.000Z");
+  assert.equal(options.calls[2].url.searchParams.get("next_token"), "more+");
+});
+
+test("archive search rejects replies, reposts, wrong or unknown parents, self quotes and out-of-window posts", async () => {
+  const ref = { type: "quoted", id };
+  const direct = { ...row, author_id: "2", referenced_tweets: [ref] };
+  const options = mock(root, {
+    includes: { users: [...includes.users, { id: "2", username: "fan" }] },
+    data: [
+      { ...direct, id: "3", referenced_tweets: [ref, { type: "replied_to", id }] },
+      { ...direct, id: "4", referenced_tweets: [ref, { type: "retweeted", id }] },
+      { ...direct, id: "5", referenced_tweets: [{ ...ref, id: "3" }] },
+      { ...direct, id: "6", referenced_tweets: undefined },
+      { ...direct, id: "7", author_id: "1" },
+      { ...direct, id: "8", created_at: "2025-12-31T23:59:59Z" },
+      { ...direct, id: "9", created_at: "2026-01-01T00:25:00.001Z" },
+      { ...direct, id: "10", created_at: "2026-01-01T00:25:00Z" },
+    ],
+  });
+  const result = await fetchLaunch(id, { ...options, now: Date.parse("2026-02-01") });
+  assert.equal(options.calls[1].url.pathname, "/2/tweets/search/all");
+  assert.deepEqual(result.quotes.map((q) => q.id), ["10"]);
+});
+
+test("maps expanded authors and metrics with one explicit direct quote page", async () => {
   const options = mock(root, {
     includes: {
       users: [
@@ -40,7 +83,7 @@ test("maps expanded authors and metrics, defaults to one direct quote page", asy
     ],
     meta: { next_token: "more" },
   });
-  assert.deepEqual(await fetchLaunch(id, options), {
+  assert.deepEqual(await fetchLaunch(id, { ...options, quotePages: true }), {
     launch: { id, handle: "maker", name: "Maker", body: "Launch", createdAt: "2026-01-01T00:00:00.000Z" },
     quotes: [
       {
@@ -88,7 +131,7 @@ test("keeps partial pages, skips invalid and indirect rows, stops repeated curso
     },
     { includes, meta, data: [row, { ...row, id: "6" }] },
   );
-  const { quotes } = await fetchLaunch(id, { ...options, maxPages: 5 });
+  const { quotes } = await fetchLaunch(id, { ...options, quotePages: true, maxPages: 5 });
   assert.deepEqual(
     quotes.map((q) => q.id),
     ["2", "6"],
@@ -101,7 +144,7 @@ test("accepts empty results and validates options before fetching", async () => 
   const options = mock(root, { meta: { result_count: 0 } });
   await assert.rejects(fetchLaunch("../", options), /ID/);
   await assert.rejects(fetchLaunch(id, { ...options, token: "" }), /token/);
-  for (const maxPages of [0, -1, 1.5, Infinity]) {
+  for (const maxPages of [0, -1, 1.5, 51, Infinity]) {
     await assert.rejects(fetchLaunch(id, { ...options, maxPages }), /maxPages/);
   }
   assert.equal(options.calls.length, 0);
