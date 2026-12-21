@@ -10,6 +10,11 @@ const html = playground(catalog);
 const items = JSON.parse(html.split('id="catalog">')[1].split("</script>")[0]);
 const program = html.split("<script>")[1].split("</script>")[0];
 
+test("LaunchReplay library keeps its branded title and existing saved data namespace", () => {
+  assert.match(html, /<title>LaunchReplay — Launch library<\/title>/);
+  assert.match(program, /"first15:"/);
+});
+
 test("the library contains distinct, source-linked launches with dated metrics and original media", () => {
   const recent = items.filter(
     (s) => s.launch.createdAt >= "2026-09-21" && s.launch.createdAt.slice(0, 10) <= "2026-12-21",

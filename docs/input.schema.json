@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "First15 local import",
+  "title": "LaunchReplay local import",
   "type": "object",
   "additionalProperties": false,
   "required": ["launch", "quotes"],

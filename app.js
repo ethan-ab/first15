@@ -91,7 +91,7 @@ function mountReport({
     return '<img draggable="false" alt="" src="data:image/svg+xml,' + encodeURIComponent(svg) + '">';
   };
   const title = launch.title || launch.name || "@" + launch.handle;
-  document.title = "First15 — " + title;
+  document.title = "LaunchReplay — " + title;
   $("#brandImage").innerHTML = portrait(launch);
   $("h1").innerHTML = demo
     ? esc(title)
@@ -673,7 +673,7 @@ function mountReport({
     ].join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "first15-" + launch.handle + "-" + tab + ".csv";
+    a.download = "launchreplay-" + launch.handle + "-" + tab + ".csv";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

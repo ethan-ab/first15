@@ -144,7 +144,7 @@ function updateLibrary(reset = true) {
     .forEach((button) => button.setAttribute("aria-pressed", button.textContent === filter));
 }
 function library() {
-  document.title = "First15 — Launch library";
+  document.title = "LaunchReplay — Launch library";
   el(".library").innerHTML = `<div class="toolbar">
  <div><h1>Launch library <span id="total" aria-live="polite"></span></h1><div id="rangeInfo"></div></div>
  <div class="tools"><input type="search" aria-label="Search launches or handles" id="search" placeholder="Search launches">
@@ -272,7 +272,7 @@ function breakdown(item) {
   const focus = rows.find((r) => r.label === "Quotes") || signal;
   const kind = focus.label.toLowerCase();
   const summary = `${number(focus.total)} ${kind} · ${rateText(focus.rate)} per 10,000 views vs. a median of ${rateText(focus.median)}.`;
-  document.title = "First15 — " + l.title;
+  document.title = "LaunchReplay — " + l.title;
   const x = `https://x.com/${l.handle}/status/${l.id}`;
   const video = slug ? archive + "/" + slug : x;
   el(".library").classList.add("breakdown");
@@ -400,7 +400,7 @@ function importPanel(startUrl = "") {
  </div>
  </div>
  <details class="live"><summary>Import JSON or use the X API</summary>
- <p>Your First15 JSON file stays in this tab.</p>
+ <p>Your LaunchReplay JSON file stays in this tab.</p>
  <input id="snapshot" type="file" accept=".json,application/json" hidden>
  <button class="boxed" id="openFile">Choose JSON file</button>
  <a class="spec" href="${repo}/blob/main/docs/input.md" ${external}>File format ↗</a>
