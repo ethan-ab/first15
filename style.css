@@ -729,6 +729,9 @@ dialog::backdrop {
 #coverage {
   margin: -7px 0 12px;
 }
+#coverage:empty {
+  display: none;
+}
 .affiliation {
   border-block: 1px solid var(--line);
   margin: 18px 0;
@@ -1168,8 +1171,9 @@ td:nth-child(5) {
     flex-basis: 70%;
   }
   .meta {
-    font-size: 10px;
-    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+    gap: 2px 6px;
   }
   .meta i {
     display: inline-block;

@@ -69,9 +69,16 @@ function mountReport({
             ? Math.round(s / 60) + "m"
             : s + "s";
   const link = (q) => "https://x.com/" + q.handle + "/status/" + q.id;
+  const missingPhotos = new Set();
+  document.addEventListener("error", ({ target }) => {
+    const handle = target.dataset?.portrait;
+    if (!handle) return;
+    missingPhotos.add(handle);
+    target.outerHTML = portrait({ handle });
+  }, { capture: true, signal: events.signal });
   const portrait = (q) => {
-    if (Object.hasOwn(avatars, q.handle))
-      return '<img draggable="false" alt="" src="' + avatars[q.handle] + '">';
+    if (Object.hasOwn(avatars, q.handle) && !missingPhotos.has(q.handle))
+      return '<img draggable="false" alt="" data-portrait="' + q.handle + '" src="' + avatars[q.handle] + '">';
     const initials = q.handle.slice(0, 2).toUpperCase();
     const hue = Array.from(q.handle).reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 0);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="hsl(${hue},23%,27%)"/><text x="50" y="64" text-anchor="middle" fill="white" font-size="40" font-weight="550" font-family="sans-serif">${initials}</text></svg>`;
@@ -157,6 +164,10 @@ function mountReport({
   }
   function relationship(q) {
     return q.connection?.label || checks[q.id]?.disclosure?.label || "Unknown";
+  }
+  function disclosureLabel(q) {
+    const label = relationship(q);
+    return label === "Unknown" ? "" : `<div class="affLabel">${esc(label)} · @${company}</div>`;
   }
   function affiliation(q) {
     const proof = q.connection || checks[q.id]?.disclosure;
@@ -303,9 +314,7 @@ function mountReport({
             profile(q) +
             "</button>" +
             saveButton(q) +
-            '<div class="affLabel">Affiliation · ' +
-            relationship(q) +
-            "</div>" +
+            disclosureLabel(q) +
             "<p>" +
             excerpt(q) +
             "</p>" +
@@ -552,17 +561,11 @@ function mountReport({
     renderTotals(rows);
     const shortlist = tab === "saved";
     firstButton.hidden = shortlist;
-    $("#coverage").textContent =
-      (!shortlist && early
-        ? `Earliest sampled post per creator · ${first.length} of ${creators.size} creators. `
-        : "") +
-      "Affiliation with @" +
-      company +
-      " · " +
-      rows.filter((q) => relationship(q) !== "Unknown").length +
-      " posts with disclosures, " +
-      rows.filter((q) => relationship(q) === "Unknown").length +
-      " unknown. Open a creator to check sources.";
+    const disclosed = rows.filter((q) => relationship(q) !== "Unknown").length;
+    $("#coverage").textContent = [
+      !shortlist && early && "Earliest sampled post per creator",
+      disclosed && `${disclosed} ${disclosed === 1 ? "post" : "posts"} with disclosures about @${company}`,
+    ].filter(Boolean).join(" · ");
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
     const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
     const focus = $("#table").contains(document.activeElement) ? document.activeElement?.dataset.save : null;
@@ -579,7 +582,7 @@ function mountReport({
     <tbody>${rows
       .map(
         (q) => `<tr>
-      <td><button class="profile" data-open="${q.i}">${profile(q)}</button><div class="affLabel">Affiliation · ${relationship(q)}</div></td>
+      <td><button class="profile" data-open="${q.i}">${profile(q)}</button>${disclosureLabel(q)}</td>
       <td><button class="excerpt" data-open="${q.i}">${shortlist ? (notes.get(key(q)) ? esc(notes.get(key(q))) : "<small>+ Add note</small>") : excerpt(q)}</button></td>
       <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
       <td><span class="meter"><i style="width:${(100 * q.views) / maxViews}%"></i></span>${fmt(q.views)}</td>

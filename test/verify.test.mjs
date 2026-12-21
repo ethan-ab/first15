@@ -62,6 +62,16 @@ test("verify the original and parent, reject self-quotes, keep missing counts an
     /launch could not be verified/,
   );
 });
+test("pasted answers use the verified launch author for affiliation checks", async () => {
+  const post = postLink("https://x.com/alias/status/" + id);
+  const links = quoteIds(
+    "https://x.com/alias/status/" + id + "\nhttps://x.com/creator/status/" + later,
+    post.id,
+  );
+  const report = await verifyLinks(post.id, links, async (i) => (i === id ? root : q));
+  assert.equal(report.company, "company");
+  assert.equal(report.quotes[0].connection.label, "Self-reported team");
+});
 test("company override targets the company even when a founder posted the launch", async () => {
   const report = await verifyLinks(
     id,
