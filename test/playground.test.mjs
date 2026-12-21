@@ -10,23 +10,35 @@ const items = JSON.parse(html.split('id="catalog">')[1].split("</script>")[0]);
 const program = html.split("<script>")[1].split("</script>")[0];
 
 test("the library contains distinct, source-linked launches with dated metrics and original media", () => {
-  assert.ok(items.length >= 60);
+  const recent = items.filter(
+    (s) => s.launch.createdAt >= "2026-09-21" && s.launch.createdAt.slice(0, 10) <= "2026-12-21",
+  );
+  assert.ok(recent.length > 2000);
+  for (const month of ["09", "10", "11", "12"])
+    assert.ok(recent.some((s) => s.launch.createdAt.startsWith("2026-" + month)));
   assert.equal(new Set(items.map((r) => r.launch.id)).size, items.length);
-  assert.equal(new Set(items.map((r) => r.take)).size, items.length);
+  assert.ok(new Set(recent.map((r) => r.launch.title)).size > 2000);
   for (const item of items) {
     const { launch, snapshot, poster, slug, take, seconds } = item;
-    assert.ok(!item.demo && take.length > 60 && seconds > 0 && launch.views > 0);
+    assert.ok(!item.demo && launch.views > 0 && launch.title);
+    if (!item.via) assert.ok(take.length > 60 && seconds > 0);
+    else assert.ok(["gridd", "animatiq", "doomers", "fx"].includes(item.via));
     const date = new Date(Number(BigInt(launch.id) >> 22n) + 1288834974657).toISOString();
     assert.equal(date.slice(0, 19), launch.createdAt.slice(0, 19));
     assert.match(snapshot, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(snapshot >= date.slice(0, 10));
-    for (const n of [launch.quoteCount, launch.likes, item.reposts, item.replies, item.bookmarks ?? 0])
+    for (const n of [launch.quoteCount, launch.likes, item.reposts, item.replies, item.bookmarks].filter(
+      (n) => n != null,
+    ))
       assert.ok(Number.isSafeInteger(n) && n >= 0);
     if (slug) assert.equal(poster, "https://kuchi-media.kalarislabs.com/previews/" + slug + ".jpg");
-    else assert.match(poster, /^https:\/\/pbs\.twimg\.com\/amplify_video_thumb\//);
+    else if (poster) assert.match(poster, /^https:\/\/pbs\.twimg\.com\//);
+    else assert.equal(item.via, "gridd");
   }
   new vm.Script(program);
-  assert.doesNotMatch(html, /<script[^>]+src=|fetch\(|XMLHttpRequest/);
+  assert.doesNotMatch(html, /<script[^>]+src=|XMLHttpRequest/);
+  assert.equal(program.match(/fetch\(/g).length, 1);
+  assert.match(html, /connect-src https:\/\/api\.fxtwitter\.com;/);
 });
 
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {

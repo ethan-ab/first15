@@ -1,4 +1,12 @@
-function mountReport({ launch, quotes, demo, avatars = {} }) {
+function mountReport({
+  launch,
+  quotes,
+  demo,
+  avatars = {},
+  checked = false,
+  company = launch.handle,
+  profiles = {},
+}) {
   const events = new AbortController();
   function listen(type, handler) {
     document.addEventListener(type, handler, { signal: events.signal });
@@ -44,7 +52,7 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;")
       .replaceAll("'", "&#39;");
-  const fmt = (n) => n.toLocaleString("en-US");
+  const fmt = (n) => (n == null ? "—" : n.toLocaleString("en-US"));
   const clock = (s) =>
     "+" +
     (s >= 3600 ? Math.floor(s / 3600) + ":" : "") +
@@ -118,7 +126,7 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
   } catch {}
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
-  const presets = [900, 1800, 3600].filter((s) => s < duration);
+  const presets = [1500, 1800, 3600].filter((s) => s < duration);
   const rings =
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
@@ -145,6 +153,21 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
       .sort((a, b) =>
         sort === "delay" ? a.delay - b.delay : sort === "latest" ? b.delay - a.delay : b[sort] - a[sort],
       );
+  }
+  function relationship(q) {
+    return q.connection?.label || "Unknown";
+  }
+  function affiliation(q) {
+    const proof = q.connection;
+    const reason = proof?.evidence
+      ? esc(proof.source) + " · " + esc(proof.evidence)
+      : checked
+        ? "No clear disclosure for this account in the profile or quote at review. This does not establish independence."
+        : "No company relationship data was included in this snapshot.";
+    return `<div class="affiliation"><strong>Affiliation with @${company} · ${relationship(q)}</strong>
+    <div>${reason}</div>
+    ${Object.hasOwn(profiles, q.handle) ? `<div class="profileContext">Public profile · ${esc(profiles[q.handle])}</div>` : ""}
+    ${demo ? "" : `<a href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">Check profile ↗</a>`}</div>`;
   }
   function profile(q) {
     return (
@@ -219,6 +242,7 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
     <div><small>After launch</small>${clock(q.delay)}</div></div>`
   }
   <p>${esc(q.body)}</p>
+  ${original ? "" : affiliation(q)}
   <div class="detailActions">${original ? "" : saveButton(q, true)}
   ${demo ? "" : `<a href="${link(q)}" target="_blank" rel="noopener">View on X ${icon("external")}</a>`}</div>
   ${
@@ -276,6 +300,9 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
             profile(q) +
             "</button>" +
             saveButton(q) +
+            '<div class="affLabel">Affiliation · ' +
+            relationship(q) +
+            "</div>" +
             "<p>" +
             excerpt(q) +
             "</p>" +
@@ -480,25 +507,59 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
   function renderTotals(rows) {
     $("#total").textContent = new Set(rows.map(key)).size;
     for (const key of ["views", "likes"])
-      $("#" + key).textContent = fmt(rows.reduce((acc, q) => acc + q[key], 0));
+      $("#" + key).textContent = rows.some((q) => q[key] == null)
+        ? "—"
+        : fmt(rows.reduce((acc, q) => acc + q[key], 0));
     $("#export").disabled = !rows.length;
     if (!quotes.length) for (const id of ["total", "views", "likes"]) $("#" + id).textContent = "—";
   }
   let order = "views",
     dir = -1;
+  const first = [];
+  const unique = new Set();
+  for (const q of quotes) {
+    if (unique.has(key(q))) continue;
+    unique.add(key(q));
+    first.push(q);
+    if (first.length === 25) break;
+  }
+  const firstButton = $("#firstCreators");
+  let early = false;
+  firstButton.onclick = () => {
+    early = !early;
+    firstButton.setAttribute("aria-pressed", early);
+    search.value = "";
+    order = early ? "delay" : "views";
+    dir = early ? 1 : -1;
+    renderTable();
+  };
   function tableRows() {
     const term = search.value.toLowerCase().trim().replace(/^@/, "");
-    return quotes
+    return (early && tab === "creators" ? first : quotes)
       .filter(
         (q) =>
           (tab === "creators" || saved.has(key(q))) && (q.name + " " + q.handle).toLowerCase().includes(term),
       )
-      .sort((a, b) => dir * (a[order] - b[order]));
+      .sort((a, b) =>
+        a[order] == null ? Number(b[order] != null) : b[order] == null ? -1 : dir * (a[order] - b[order]),
+      );
   }
   function renderTable() {
     const rows = tableRows();
     renderTotals(rows);
     const shortlist = tab === "saved";
+    firstButton.hidden = shortlist;
+    $("#coverage").textContent =
+      (!shortlist && early
+        ? `Earliest sampled post per creator · ${first.length} of ${creators.size} creators. `
+        : "") +
+      "Affiliation with @" +
+      company +
+      " · " +
+      rows.filter((q) => relationship(q) !== "Unknown").length +
+      " posts with disclosures, " +
+      rows.filter((q) => relationship(q) === "Unknown").length +
+      " unknown. Open a creator to check sources.";
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creator posts";
     const labels = { delay: "After launch", followers: "Followers", views: "Quote views", likes: "Likes" };
     const focus = $("#table").contains(document.activeElement) ? document.activeElement?.dataset.save : null;
@@ -515,7 +576,7 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
     <tbody>${rows
       .map(
         (q) => `<tr>
-      <td><button class="profile" data-open="${q.i}">${profile(q)}</button></td>
+      <td><button class="profile" data-open="${q.i}">${profile(q)}</button><div class="affLabel">Affiliation · ${relationship(q)}</div></td>
       <td><button class="excerpt" data-open="${q.i}">${shortlist ? (notes.get(key(q)) ? esc(notes.get(key(q))) : "<small>+ Add note</small>") : excerpt(q)}</button></td>
       <td>${clock(q.delay)}</td><td>${fmt(q.followers)}</td>
       <td><span class="meter"><i style="width:${(100 * q.views) / maxViews}%"></i></span>${fmt(q.views)}</td>
@@ -563,9 +624,19 @@ function mountReport({ launch, quotes, demo, avatars = {} }) {
   $("#export").onclick = () => {
     const rows = tab === "map" ? visible() : tableRows();
     const csv = [
-      "Creator,Followers,Quote views,Likes,Delay in seconds,Post" + (tab === "saved" ? ",Private note" : ""),
+      "Creator,Followers,Quote views,Likes,Delay in seconds,Post,Company handle,Affiliation,Source" +
+        (tab === "saved" ? ",Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
+        columns.push(
+          company,
+          relationship(q),
+          q.connection?.source === "Profile"
+            ? "https://x.com/" + q.handle
+            : q.connection?.source === "Quote"
+              ? link(q)
+              : "",
+        );
         if (tab === "saved") {
           const note = (notes.get(key(q)) || "").replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""');
           columns.push('"' + note + '"');

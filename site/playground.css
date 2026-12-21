@@ -66,7 +66,7 @@
   letter-spacing: -0.05em;
   line-height: 1.13;
 }
-#total {
+.library #total {
   font-size: 18px;
   color: var(--quiet);
   vertical-align: middle;
@@ -168,13 +168,13 @@
   position: absolute;
   inset: 0;
 }
-.time,
+.runtime,
 .replayFlag {
   font-weight: 600;
   letter-spacing: 0;
   font-size: 12px;
 }
-.time {
+.runtime {
   position: absolute;
   bottom: 9px;
   right: 9px;
@@ -427,6 +427,90 @@ footer a {
     display: none;
   }
 }
+#rangeInfo,
+#pager,
+#checkStatus,
+.grok details,
+.live summary {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b0b4bc;
+  margin-top: 9px;
+}
+#pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 40px;
+}
+.statThumb {
+  text-align: center;
+  font-size: 15px;
+}
+.statThumb strong {
+  display: block;
+  color: var(--lime);
+  font-size: clamp(34px, 4vw, 60px);
+  letter-spacing: -0.05em;
+}
+.grok label {
+  display: block;
+  margin: 18px 0 4px;
+  font-weight: 600;
+}
+.grok textarea {
+  height: 92px;
+}
+.grok a {
+  color: var(--lime);
+}
+.grok summary,
+.live summary {
+  cursor: pointer;
+}
+.grok .links {
+  margin-top: 10px;
+}
+.grok .primary {
+  width: 100%;
+  padding-block: 12px;
+}
+#detail .grok p {
+  font-size: 13px;
+  color: #b8bbc2;
+  margin: 14px 0;
+}
+.library .numbers {
+  flex-wrap: wrap;
+}
+.library h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tools select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .tools #search {
+    grid-column: 1/-1;
+  }
+  .filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px;
+  }
+  .filters button {
+    flex: none;
+  }
+}
+.grok .primary,
 #openFile,
 #copyCmd {
   background: var(--lime);
@@ -448,6 +532,7 @@ footer a {
   padding-top: 12px;
 }
 #postUrl,
+#company,
 pre {
   font: 13px/1.6 var(--mono);
   width: 100%;
@@ -458,6 +543,9 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin-top: 8px;
+}
+.grok #company {
+  margin: 4px 0 16px;
 }
 @media (max-width: 1050px) {
   .actions {

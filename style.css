@@ -715,6 +715,59 @@ dialog::backdrop {
   gap: 10px;
   margin-bottom: 20px;
 }
+.affLabel,
+#coverage,
+.affiliation {
+  font-size: 12px;
+  color: #afb4bd;
+  line-height: 1.55;
+}
+.affLabel {
+  margin: 6px 0 0;
+  white-space: normal;
+}
+#coverage {
+  margin: -7px 0 12px;
+}
+.affiliation {
+  border-block: 1px solid var(--line);
+  margin: 18px 0;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.affiliation strong {
+  display: block;
+  font-size: 14px;
+  color: #edeef0;
+  margin-bottom: 6px;
+}
+.affiliation a {
+  color: var(--lime);
+  margin-top: 6px;
+}
+.profileContext {
+  margin-top: 12px;
+  color: #dadde2;
+}
+#firstCreators {
+  margin-right: auto;
+  white-space: nowrap;
+}
+#firstCreators[aria-pressed="true"] {
+  color: var(--lime);
+  border-color: #617255;
+}
+@media (max-width: 680px) {
+  .listHead {
+    flex-wrap: wrap;
+  }
+  .listHead input[type="search"] {
+    width: 100%;
+  }
+  #firstCreators {
+    margin-right: 0;
+  }
+}
 input[type="search"] {
   border: 1px solid #3b3d42;
   border-radius: 8px;
