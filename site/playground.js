@@ -31,6 +31,7 @@ const actions = `<a class="github" href="${repo}" ${external}>GitHub<span aria-h
 const collections = new Map([
   ["#videos", "Videos"],
   ["#replays", "Quote replay"],
+  ["#reposts", "Repost accounts"],
   ["#disclosures", "Affiliations"],
 ]);
 const disclosureCount = (s) => s.quotes.filter((q) => {
@@ -75,6 +76,7 @@ const filters = {
   All: () => true,
   Videos: (s) => isClip(s.video) && !isGif(s),
   "Quote replay": (s) => s.quotes.length > 0,
+  "Repost accounts": (s) => !!s.reposters?.length && repostMix(s).people.length > 0,
   Affiliations: (s) => disclosureCount(s) > 0,
   "Under 30s": (s) => s.seconds > 0 && s.seconds < 30,
   "30–60s": (s) => s.seconds >= 30 && s.seconds <= 60,
@@ -419,6 +421,12 @@ function breakdown(item) {
   const { launch: l, quotes, slug, via, imageSource } = item;
   const coverage = sampleCoverage(l, quotes);
   const rows = stats(item);
+  const mix = repostMix(item);
+  const playable = quotes.length || mix.count;
+  const replayLabel = mix.count
+    ? (quotes.length ? `▶ ${quotes.length} quote${quotes.length === 1 ? "" : "s"} + ` : "View ") +
+      `${mix.count} repost${mix.count === 1 ? "" : "s"}`
+    : `▶ Replay ${quotes.length} sampled quote${quotes.length === 1 ? "" : "s"}`;
   const signal = rows.reduce((best, row) => (row.rank / row.count < best.rank / best.count ? row : best));
   const focus = rows.find((r) => r.label === "Quotes") || signal;
   const kind = focus.label.toLowerCase();
@@ -433,8 +441,8 @@ function breakdown(item) {
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${coverage.count} · ${coverage.late ? coverage.timing + ". Earlier activity unknown." : early + " in the first 25 minutes (" + earlyChecked + " verified)"}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
- <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
- <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
+ <div class="links">${playable ? `<a class="boxed primary" href="#replay/${l.id}">${replayLabel}</a>` : ""}
+ <button class="boxed ${playable ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
  <a href="${x}" ${external}>Original post ↗</a></div>
  </div></div>
  <div class="bench"><h2>Engagement per 10,000 views</h2>
@@ -477,7 +485,7 @@ function route() {
   const autoplay = playOnArrival === location.hash;
   playOnArrival = "";
   const report =
-    location.hash === "#local" ? localReport : mode === "replay" && item?.quotes.length ? item : null;
+    location.hash === "#local" ? localReport : mode === "replay" && (item?.quotes.length || item?.reposts > 0) ? item : null;
   if (report) {
     host.replaceChildren(...blank.cloneNode(true).childNodes);
     el("#info span").textContent = "";

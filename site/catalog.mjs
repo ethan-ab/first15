@@ -5,6 +5,7 @@ export const catalog = JSON.parse(readFileSync(new URL("./launches.json", import
 const recent = JSON.parse(readFileSync(new URL("./recent.json", import.meta.url), "utf8"));
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
 const early = JSON.parse(readFileSync(new URL("./early.json", import.meta.url), "utf8"));
+const accounts = JSON.parse(readFileSync(new URL("./reposters.json", import.meta.url), "utf8"));
 export const originals = JSON.parse(readFileSync(new URL("./originals.json", import.meta.url), "utf8"));
 for (const row of recent) {
   const { id, handle, name, title, views, likes, quoteCount, body = "", ...meta } = row;
@@ -36,6 +37,12 @@ for (const item of catalog) {
   // Prefer the author of this exact post. Archived profile fallbacks are
   // marked separately in the audit because handles can change.
   if (source?.avatar) item.avatars[handle] = source.avatar;
+  if (accounts[id]) {
+    item.reposters = accounts[id].map(({ handle, name, avatar }) => {
+      if (avatar && !Object.hasOwn(item.avatars, handle)) item.avatars[handle] = avatar;
+      return { handle, name };
+    });
+  }
   const byId = new Map(item.quotes.map((q) => [q.id, q]));
   item.checks = Object.create(null);
   for (const { avatar, disclosure, bioChecked, parentCheck, ...q } of [...(samples[id] || []), ...(early[id] || [])]) {

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { repostMix } from "../lib/reposts.mjs";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
@@ -22,6 +23,7 @@ test("saving in a smaller snapshot preserves absent creators without counting or
   };
   let download;
   const mountReport = vm.runInNewContext(app + "\nmountReport", {
+    repostMix,
     localStorage: { getItem: (k) => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     document: {
       querySelector: element,

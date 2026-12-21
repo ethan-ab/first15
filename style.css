@@ -256,6 +256,98 @@ aside {
   min-width: 0;
   min-height: 0;
 }
+#mix {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding: 4px 20px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 13px;
+}
+.quoteKey {
+  color: var(--lime);
+}
+.quoteKey::before {
+  content: "";
+  display: inline-block;
+  margin-right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#openReposts, .repostSource {
+  color: #70baff;
+  gap: 5px;
+  min-height: 34px;
+}
+#openReposts:hover, .repostSource:hover { color: #b6ddff; }
+#openReposts span[aria-hidden] { font-size: 19px; }
+#openReposts svg, .repostSource svg { width: 16px; height: 16px; }
+#mix small {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 450;
+}
+.mixed:has(#windows:not([hidden])) #viewport { top: 50px; }
+.mixed .node:not(.root,.hot) img {
+  box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 4px #aee277;
+}
+.mixed .wire:not(.hot) { stroke: #779e5e; }
+.repostNode {
+  position: absolute;
+  translate: -50% -50%;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #102539;
+  color: #70baff;
+  box-shadow: 0 0 0 2px #0c0d0e, 0 0 0 3px #70baff;
+}
+button.repostNode:is(:hover, :focus-visible) {
+  transform: scale(1.15);
+  z-index: 1;
+}
+.repostNode img, .repostPeople img {
+  width: var(--size, 36px);
+  height: var(--size, 36px);
+  object-fit: cover;
+  border-radius: 50%;
+}
+.repostNode i {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1763a6;
+  color: white;
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 1px #0c0d0e;
+}
+.repostNode i svg { width: 12px; height: 12px; }
+.repostNode.countOnly { pointer-events: none; }
+.countOnly svg { width: 66%; }
+.repostPeople a {
+  display: flex;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.repostPeople a:hover { color: #70baff; }
+.repostPeople a > :last-child { margin-left: auto; }
+.repostPeople small { display: block; color: var(--quiet); font-size: 13px; }
+@media (max-width: 600px) {
+  #mix { padding: 3px 12px 6px; gap: 0 12px; }
+  #mix small { margin-left: 0; }
+}
 #canvas {
   position: relative;
   flex: 1;

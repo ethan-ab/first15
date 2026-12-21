@@ -1,4 +1,5 @@
 import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
+import { repostMix } from "../lib/reposts.mjs";
 
 const iso = (id) => new Date(postMillis(id)).toISOString();
 const link = (post) => "https://x.com/" + post.handle + "/status/" + post.id;
@@ -9,11 +10,14 @@ export function auditCatalog(catalog, originals) {
   const rows = [[
     "Account", "Original X post", "Posted UTC", "Timestamp source", "Account image", "Image source",
     "Bookmarks", "Metrics captured UTC", "Reported quotes", "Sampled quotes", "Direct quotes verified", "Sampled within 25 minutes",
-    "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds", "Coverage",
+    "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds",
+    "Reported reposts", "Reposts shown", "Identified repost accounts", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
-  for (const { launch, quotes, checks, avatars, bookmarks, capturedAt } of catalog) {
+  for (const item of catalog) {
+    const { launch, quotes, checks, avatars, bookmarks, capturedAt } = item;
+    const mix = repostMix(item);
     const { id, handle } = launch;
     const source = originals[id];
     if (launches.has(id) || launch.createdAt !== iso(id) ||
@@ -38,6 +42,7 @@ export function auditCatalog(catalog, originals) {
       avatars?.[handle] || "", !avatars?.[handle] ? "" : source?.profileOnly || !source?.postedAt ? "Account profile" : "Original post",
       bookmarks ?? "", capturedAt || "Unknown", launch.quoteCount ?? "", quotes.length, verified, early,
       first ? link(first) : "", first ? iso(first.id) : "", first?.delay ?? "",
+      item.reposts ?? "", mix.count, mix.people.length,
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);
   }

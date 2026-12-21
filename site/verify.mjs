@@ -298,6 +298,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
       views: launch.views,
       likes: launch.likes,
       quoteCount: launch.quotes,
+      repostCount: launch.reposts ?? launch.retweets,
     },
     quotes,
     avatars,
