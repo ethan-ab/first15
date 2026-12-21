@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { connection, organizationFor, quoteIds, postLink, verifyLinks } from "../site/verify.mjs";
+import { postMedia } from "../lib/media.mjs";
 const id = "2134967586010054736";
 const later = "2134971258278121910";
 const root = { id, author: { screen_name: "company" }, text: "launch" };
@@ -10,6 +11,37 @@ const q = {
   author: { screen_name: "creator", description: "Engineer at @company" },
   text: "check this out",
 };
+test("new replays reuse only the verified original's media, without extra lookups", async () => {
+  const poster = "https://pbs.twimg.com/tweet_video_thumb/demo.jpg";
+  const video = "https://video.twimg.com/tweet_video/demo.mp4";
+  const gif = { type: "gif", thumbnail_url: poster, url: video };
+  const reads = [];
+  const report = await verifyLinks(id, [later], async (key) => {
+    reads.push(key);
+    if (key === id) return { ...root, media: { all: [gif] } };
+    return { ...q, media: { all: [{ type: "photo", url: "https://pbs.twimg.com/media/quote.jpg" }] } };
+  });
+  assert.deepEqual(reads, [id, later]);
+  assert.equal(report.poster, poster);
+  assert.equal(report.video, video);
+  assert.deepEqual(postMedia({ quote: { media: { all: [gif] } } }), {});
+  assert.deepEqual(postMedia({ media: { videos: [{ ...gif, url: video + '" onplay="bad' }] } }), { poster });
+  assert.deepEqual(postMedia({ media: { all: [{ ...gif, thumbnail_url: "https://other.invalid/demo.jpg" }] } }), {});
+});
+
+test("photo queries are removed and videos prefer a playable 720p MP4", () => {
+  const poster = "https://pbs.twimg.com/media/photo.jpg";
+  const photo = { type: "photo", url: poster + "?name=orig" };
+  const video = "https://video.twimg.com/amplify_video/123/vid/avc1/1280x720/demo.mp4?tag=29";
+  const clip = {
+    type: "video", thumbnail_url: poster, url: video.replace("1280x720", "1920x1080"),
+    formats: [null, { url: video.replace("avc1", "av1") }, { url: video }],
+  };
+  assert.deepEqual(postMedia({ media: { photos: [photo] } }), { poster });
+  assert.deepEqual(postMedia({ media: { all: [photo, clip] } }), { poster, video });
+  assert.deepEqual(postMedia({ media: { all: [null, {}, { type: "photo", url: [] }] } }), {});
+});
+
 test("official accounts require the right organization and an exact account handle", () => {
   const account = (screen_name) => ({ author: { screen_name, name: "OpenAI Developers" } });
   const proof = connection(account("OpenAIDevs"), "openai");

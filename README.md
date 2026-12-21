@@ -39,7 +39,9 @@ The separate local JSON import keeps files on your device. The [offline demo](ht
 
 The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. The main view compares each action with the other launches in the three-month window that report that action. Earlier entries use the full library. Metric capture times differ. A video length filter only includes known durations.
 
-Library cards show still previews. Open a launch to play its video when the catalog includes an original X MP4. GIFs loop silently unless you prefer reduced motion. Tap the animation to pause or resume it. If the video becomes unavailable, the preview links to the source.
+Library cards show still previews or a text excerpt. Older entries without either show the author and title. Open a launch to play its video when the catalog includes an original X MP4. GIFs loop silently unless you prefer reduced motion. Tap the animation to pause or resume it. If the video becomes unavailable, the preview links to the source.
+
+For a new analysis, select the original post at the center of the replay map to see its attachment. LaunchReplay uses the photo or video returned during verification. Local JSON reports stay offline.
 
 The library includes filtered and reformatted data from [Gridd's launch tracker](https://gridd.agency/launches) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with new rankings and rates calculated by LaunchReplay. Other sources include [Doomers AI](https://doomers.ai/launches), [animatiQ](https://animatiq.ai/launch-directory), [Kuchi](https://kuchi.kalarislabs.com/videos) and public posts via FxTwitter. Each launch links to its original X post and credits its source. Remote images from X, Kuchi and Unavatar may become unavailable.
 

@@ -61,12 +61,23 @@ test("the library contains distinct, source-linked launches with dated metrics a
       assert.ok(Number.isSafeInteger(n) && n >= 0);
     if (slug) assert.equal(poster, "https://kuchi-media.kalarislabs.com/previews/" + slug + ".jpg");
     else if (poster) assert.match(poster, /^https:\/\/pbs\.twimg\.com\//);
-    else assert.equal(item.via, "gridd");
+    else assert.ok(launch.body || (item.via === "gridd" && launch.title));
   }
   new vm.Script(program);
   assert.doesNotMatch(html, /<script[^>]+src=|XMLHttpRequest/);
   assert.equal(program.match(/fetch\(/g).length, 1);
   assert.match(html, /connect-src https:\/\/api\.fxtwitter\.com;/);
+});
+
+test("new catalog rows cannot silently omit a preview, including Gridd imports", () => {
+  const { poster, video, ...row } = catalog.find((item) => item.via === "gridd" && item.video);
+  assert.throws(() => playground([row]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: null }]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: null, seconds: 12 }]), /Missing or invalid preview/);
+  assert.throws(() => playground([{ ...row, poster: "https://pbs.twimg.com/tweet_video_thumb/demo.jpg" }]), /Missing GIF/);
+  assert.throws(() => playground([{ ...row, poster: ["https://pbs.twimg.com/media/demo.jpg"] }]), /invalid preview/);
+  const text = { ...row, via: "fx", seconds: undefined, poster: null, launch: { ...row.launch, body: "A text announcement" } };
+  assert.match(playground([text]), /A text announcement/);
 });
 
 test("the launch player only accepts X MP4s with a poster", () => {
@@ -122,6 +133,7 @@ test("cards use posters and only GIFs autoplay on the breakdown, respecting redu
   assert.match(launchMedia(item, url), /<video .* controls /);
   assert.doesNotMatch(launchMedia(item, url), /muted|loop|autoplay/);
   assert.match(launchMedia({ ...item, video: null }, url), /<a class="watch"/);
+  assert.match(thumbnail({ launch: { handle: "demo", body: "<img onerror=bad>" } }), /&lt;img onerror=bad&gt;/);
 });
 
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {

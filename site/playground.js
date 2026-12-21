@@ -102,9 +102,11 @@ const sources = {
 };
 const isGif = (item) => item.video?.includes("/tweet_video/");
 function thumbnail(item) {
+  const excerpt = item.launch.body?.replace(/https?:\/\/\S+/g, "").trim() || item.launch.title;
+  const text = `<div class="postThumb"><span>@${item.launch.handle}</span><strong>${escapeHtml(excerpt)}</strong></div>`;
   const inner = item.poster
-    ? `<img alt="" loading="lazy" decoding="async" data-author="@${item.launch.handle}" referrerpolicy="no-referrer" src="${item.poster}">`
-    : `<div class="statThumb"><strong>${compact.format(item.launch.views)}</strong>post views on X</div>`;
+    ? `<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${item.poster}"><template>${text}</template>`
+    : text;
   const badge = isGif(item) ? "GIF" : item.seconds ? runtime(item.seconds) : "";
   return `<div class="frame">${inner}${badge ? `<span class="runtime">${badge}</span>` : ""}</div>`;
 }
@@ -360,7 +362,12 @@ function route() {
     el(".brand").outerHTML =
       `<a class="back" href="${item ? "#launch/" + id : "#library"}">← ${item ? "Breakdown" : "Library"}</a>`;
     el(".actions").insertAdjacentHTML("afterbegin", actions);
-    active = mountReport(structuredClone(report));
+    active = mountReport(structuredClone(report), (paragraph) => {
+      if (!report.poster) return;
+      const url = "https://x.com/" + report.launch.handle + "/status/" + report.launch.id;
+      paragraph.insertAdjacentHTML("afterend", launchMedia(report, url));
+      setupPlayer(report, url);
+    });
     if (!item && report.checked)
       el(".meta").insertAdjacentHTML(
         "beforeend",
@@ -386,12 +393,8 @@ host.addEventListener(
   (event) => {
     const img = event.target;
     if (img.tagName !== "IMG") return;
-    if (img.parentElement?.classList.contains("frame")) {
-      const author = document.createElement("span");
-      author.className = "missingPoster";
-      author.textContent = img.dataset.author;
-      img.replaceWith(author);
-    }
+    if (img.parentElement?.classList.contains("frame") && img.nextElementSibling?.content)
+      img.replaceWith(img.nextElementSibling.content);
   },
   true,
 );
