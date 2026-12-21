@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 
 export const catalog = JSON.parse(readFileSync(new URL("./launches.json", import.meta.url), "utf8"));
 const recent = JSON.parse(readFileSync(new URL("./recent.json", import.meta.url), "utf8"));
+const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
+const postMillis = (id) => Number(BigInt(id) >> 22n) + 1288834974657;
 for (const row of recent) {
   const { id, handle, name, title, views, likes, quoteCount, ...meta } = row;
-  const createdAt = new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString();
+  const createdAt = new Date(postMillis(id)).toISOString();
   catalog.push({
     launch: {
       id,
@@ -21,4 +23,18 @@ for (const row of recent) {
     snapshot: "2026-12-21",
     quotes: [],
   });
+}
+for (const item of catalog) {
+  const id = item.launch.id;
+  if (!samples[id]) continue;
+  const byId = new Map(item.quotes.map((q) => [q.id, q]));
+  item.avatars ??= Object.create(null);
+  item.checks = Object.create(null);
+  for (const { avatar, disclosure, bioChecked, ...q } of samples[id]) {
+    if (avatar) item.avatars[q.handle] = avatar;
+    item.checks[q.id] = { disclosure, bioChecked };
+    const delay = Math.floor((postMillis(q.id) - postMillis(id)) / 1000);
+    byId.set(q.id, { ...q, quotedId: id, delay });
+  }
+  item.quotes = [...byId.values()].sort((a, b) => a.delay - b.delay || a.id.localeCompare(b.id));
 }

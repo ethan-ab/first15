@@ -4,6 +4,7 @@ function mountReport({
   demo,
   avatars = {},
   checked = false,
+  checks = {},
   company = launch.handle,
   profiles = {},
 }) {
@@ -155,15 +156,17 @@ function mountReport({
       );
   }
   function relationship(q) {
-    return q.connection?.label || "Unknown";
+    return q.connection?.label || checks[q.id]?.disclosure?.label || "Unknown";
   }
   function affiliation(q) {
-    const proof = q.connection;
+    const proof = q.connection || checks[q.id]?.disclosure;
     const reason = proof?.evidence
       ? esc(proof.source) + " · " + esc(proof.evidence)
-      : checked
-        ? "No clear disclosure for this account in the profile or quote at review. This does not establish independence."
-        : "No company relationship data was included in this snapshot.";
+      : checks[q.id]?.bioChecked === false
+        ? "Profile information was unavailable. The quote alone does not establish a relationship."
+        : checked
+          ? "No clear disclosure for this account in the profile or quote at review. This does not establish independence."
+          : "No company relationship data was included in this snapshot.";
     return `<div class="affiliation"><strong>Affiliation with @${company} · ${relationship(q)}</strong>
     <div>${reason}</div>
     ${Object.hasOwn(profiles, q.handle) ? `<div class="profileContext">Public profile · ${esc(profiles[q.handle])}</div>` : ""}
@@ -628,14 +631,11 @@ function mountReport({
         (tab === "saved" ? ",Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
+        const source = q.connection?.source || checks[q.id]?.disclosure?.source;
         columns.push(
           company,
           relationship(q),
-          q.connection?.source === "Profile"
-            ? "https://x.com/" + q.handle
-            : q.connection?.source === "Quote"
-              ? link(q)
-              : "",
+          source === "Profile" ? "https://x.com/" + q.handle : source === "Quote" ? link(q) : "",
         );
         if (tab === "saved") {
           const note = (notes.get(key(q)) || "").replace(/^([\s]*[=+@-])/, "'$1").replaceAll('"', '""');

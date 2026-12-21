@@ -27,7 +27,7 @@ let active,
   localReport,
   query = "",
   order = "featured",
-  filter = "All",
+  filter = location.hash === "#replays" ? "Quote replay" : "All",
   returnY = 0,
   lastCard;
 const startDate = "2026-09-21",
@@ -182,11 +182,15 @@ function library() {
     (button) =>
       (button.onclick = () => {
         filter = button.textContent;
+        if (filter === "Quote replay" || location.hash === "#replays") {
+          history.replaceState(null, "", filter === "Quote replay" ? "#replays" : "#library");
+        }
         updateLibrary();
       }),
   );
   el("#clear").onclick = () => {
     filter = "All";
+    if (location.hash === "#replays") history.replaceState(null, "", "#library");
     query = el("#search").value = "";
     period = el("#period").value = "All dates";
     order = el("#sort").value = "featured";
@@ -241,6 +245,8 @@ function benchmark({ label, total, rate, median }) {
  <strong>${rateText(rate)}</strong><span>${rateText(median)}</span></div>`;
 }
 function breakdown(item) {
+  const disclosures = Object.values(item.checks || {}).filter((c) => c.disclosure).length;
+  const early = item.quotes.filter((q) => q.delay <= 1500).length;
   const { launch: l, quotes, slug, via, imageSource } = item;
   const rows = stats(item);
   const signal = rows.reduce((best, row) => (row.rank / row.count < best.rank / best.count ? row : best));
@@ -255,6 +261,7 @@ function breakdown(item) {
  <div class="feature"><a class="watch" href="${video}" ${external} aria-label="View launch on ${slug ? "Kuchi" : "X"}">${thumbnail(item)}${item.seconds ? "<span>▶</span>" : ""}</a>
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
+ ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes · ${disclosures} with a disclosed role or relationship</p>` : ""}
  <div class="links">${quotes.length ? `<a class="boxed primary" href="#replay/${l.id}">▶ Replay ${quotes.length} sampled quotes</a>` : ""}
  <button class="boxed ${quotes.length ? "" : "primary"}" id="discover">Find quotes with Grok</button>
  <a href="${x}" ${external}>Original post ↗</a></div>
@@ -263,7 +270,7 @@ function breakdown(item) {
  <p class="context">This post ranks #${number(focus.rank)} of ${number(focus.count)} for ${focus.label.toLowerCase()} per view${recent(item) ? " in the three-month sample" : ""}.</p>
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White marker shows the median for each action</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
- <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X preview via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `The replay shows excerpts from ${quotes.length} of ${l.quoteCount} reported quotes.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
+ <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X preview via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
   el("#discover").onclick = () => importPanel(x);
 }
 function frame() {

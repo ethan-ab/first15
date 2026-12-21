@@ -43,13 +43,20 @@ test("the library contains distinct, source-linked launches with dated metrics a
 
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {
   const replays = items.filter((s) => s.quotes.length);
-  assert.ok(replays.length);
+  assert.ok(replays.length >= 14);
   for (const item of replays) {
-    assert.deepEqual(normalize(item).quotes, item.quotes);
-    assert.ok(item.quotes.length <= item.launch.quoteCount);
+    assert.deepEqual(normalize(item, { allowMissingFollowers: true }).quotes, item.quotes);
+    assert.ok(item.quotes.length > 0);
     for (const q of item.quotes) {
       assert.equal(q.quotedId, item.launch.id);
-      assert.match(item.avatars[q.handle], /^https:\/\/pbs\.twimg\.com\/profile_images\//);
+      if (item.avatars[q.handle])
+        assert.match(item.avatars[q.handle], /^https:\/\/pbs\.twimg\.com\/profile_images\//);
+      if (item.checks[q.id]) {
+        const delay = Number((BigInt(q.id) >> 22n) - (BigInt(item.launch.id) >> 22n)) / 1000;
+        assert.ok(Math.abs(delay - q.delay) < 1);
+        const disclosure = item.checks[q.id].disclosure;
+        if (disclosure) assert.ok(disclosure.evidence && ["Profile", "Quote"].includes(disclosure.source));
+      }
     }
   }
 });

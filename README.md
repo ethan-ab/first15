@@ -17,7 +17,9 @@ Explore 2,393 X launch posts from 1,580 accounts published September 21 through 
 
 The checker looks for explicit English disclosures in the returned profile or quote that name the exact company handle. Open a creator for the evidence and source. Team roles, investments, ambassadorships, partnerships and denials are self-reported. Unknown includes ambiguous or missing evidence. A profile can change after launch. A post's timing, popularity or verification badge cannot establish an affiliation.
 
-The [Treg Smart Router announcement](https://x.com/treg_ai/status/2134967586010054736) has a built-in replay of 18 sampled direct quotes out of 106 reported at capture. Profiles and quote links were reviewed December 21, 2026. Each excerpt links to its source.
+Open [the replay collection](https://ethan-ab.github.io/first15/#replays) to explore the first 14 launches with creator samples. The December 21, 2026 pilot used [AnyAPI's X quote endpoint](https://getanyapi.com/api/twitter/quotes) and public profiles via [AnyAPI](https://getanyapi.com/api/twitter/profile) and FxTwitter. The sample includes up to two result pages per launch. We sorted by publication time, removed self-quotes and selected the earliest post per account for up to 25 accounts. The [Treg replay](https://ethan-ab.github.io/first15/#replay/2134967586010054736) also keeps the original 18 direct quotes. Posts outside the returned pages may have appeared earlier.
+
+The archive includes short source excerpts and 17 profile statements about current or former roles, projects or partnerships. Select a creator to see the wording and follow the source link. These are self-reports at collection time. They do not establish that someone was employed on the date of the launch, paid for the post or unaffiliated. Unknown includes cases where no bio was available.
 
 The separate local JSON import keeps files on your device. The [offline demo](https://github.com/ethan-ab/first15/releases/latest/download/First15.html) uses fictional test data.
 
