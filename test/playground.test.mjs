@@ -12,23 +12,26 @@ const items = JSON.parse(html.split('id="catalog">')[1].split("</script>")[0]);
 const program = html.split("<script>")[1].split("</script>")[0];
 
 test("reviewed OpenAI affiliations are scoped to company, author and source evidence", () => {
-  for (const [id, expected] of [
-    ["2132557293476823050", ["OpenAIDevs", "annietma", "gdb", "steipete"]],
-    ["2104986027953930613", ["BorisMPower", "sama"]],
-  ]) {
+  for (const id of ["2132557293476823050", "2104986027953930613"]) {
     const item = items.find((s) => s.launch.id === id);
-    const company = organizationFor(item.launch);
-    assert.equal(company, "OpenAI");
-    const found = [];
-    for (const quote of item.quotes) {
-      const proof = reviewedConnection(company, quote.handle, quote.name);
-      if (!proof) continue;
-      assert.match(proof.url, /^https:\/\//);
-      assert.equal(reviewedConnection("another", quote.handle, quote.name), undefined);
-      assert.equal(reviewedConnection(company, "unrelated", quote.name), undefined);
-      found.push(quote.handle);
-    }
-    assert.deepEqual(found.sort(), expected);
+    assert.equal(organizationFor(item.launch), "OpenAI");
+  }
+  // These observed authors can fall outside the first 25 as earlier quotes surface.
+  for (const [handle, name, label] of [
+    ["OpenAIDevs", "OpenAI Developers", "Official account"],
+    ["annietma", "Annie Ma", "Team"],
+    ["gdb", "Greg Brockman", "President & co-founder"],
+    ["steipete", "Peter Steinberger", "Team"],
+    ["BorisMPower", "Boris Power", "Research"],
+    ["sama", "Sam Altman", "CEO & co-founder"],
+  ]) {
+    const proof = reviewedConnection("OpenAI", handle, name);
+    assert.equal(proof.label, label);
+    assert.match(proof.url, /^https:\/\//);
+    assert.equal(reviewedConnection("another", handle, name), undefined);
+    assert.equal(reviewedConnection("OpenAI", "unrelated", name), undefined);
+    if (label !== "Official account")
+      assert.equal(reviewedConnection("OpenAI", handle, "unrelated"), undefined);
   }
 });
 
@@ -70,7 +73,8 @@ test("the library contains distinct, source-linked launches with dated metrics a
 });
 
 test("new catalog rows cannot silently omit a preview, including Gridd imports", () => {
-  const { poster, video, ...row } = catalog.find((item) => item.via === "gridd" && item.video);
+  const { poster, video, ...sample } = catalog.find((item) => item.via === "gridd" && item.video);
+  const row = { ...sample, preview: undefined, seconds: undefined, launch: { ...sample.launch, body: "" } };
   assert.throws(() => playground([row]), /Missing or invalid preview/);
   assert.throws(() => playground([{ ...row, poster: null }]), /Missing or invalid preview/);
   assert.throws(() => playground([{ ...row, poster: null, seconds: 12 }]), /Missing or invalid preview/);
@@ -95,23 +99,27 @@ test("the launch player only accepts X MP4s with a poster", () => {
   assert.throws(() => playground([{ ...liquid, poster: undefined }]), /Expected an X video/);
 });
 
+// Exercise the inlined media validator and player together, stopping before the router starts.
+const playerScript = new vm.Script(
+  program.split("host.addEventListener(")[0] + "\n({ launchMedia, setupPlayer, thumbnail })",
+);
+function playerUI(elements, options = {}) {
+  const host = { cloneNode: () => ({}), querySelector: (selector) => elements[selector] ?? null };
+  return playerScript.runInNewContext({
+    document: { getElementById: (id) => id === "catalog" ? { textContent: "[]" } : host },
+    location: { hash: "" },
+    AbortController, setTimeout, clearTimeout,
+    ...options,
+  });
+}
+
 test("cards use posters and only GIFs autoplay on the breakdown, respecting reduced motion", () => {
-  const source = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
   const player = { plays: 0, async play() { this.plays++; } };
   const toggle = {};
-  const host = {
-    cloneNode: () => ({}),
-    querySelector: (selector) => selector === ".launchVideo" ? player : toggle,
-  };
   let reduced = true;
-  const { launchMedia, setupPlayer, thumbnail } = vm.runInNewContext(
-    source.split("host.addEventListener(")[0] + "\n({ launchMedia, setupPlayer, thumbnail })",
-    {
-      document: { getElementById: (id) => id === "catalog" ? { textContent: "[]" } : host },
-      location: { hash: "" },
-      enrichReplay: () => {},
-      matchMedia: () => ({ matches: reduced }),
-    },
+  const { launchMedia, setupPlayer, thumbnail } = playerUI(
+    { ".launchVideo": player, ".gifToggle": toggle },
+    { matchMedia: () => ({ matches: reduced }) },
   );
   const url = "https://x.com/demo/status/100";
   const item = {
@@ -132,12 +140,151 @@ test("cards use posters and only GIFs autoplay on the breakdown, respecting redu
   item.video = "https://video.twimg.com/amplify_video/123/vid/1280x720/demo.mp4";
   assert.match(launchMedia(item, url), /<video .* controls /);
   assert.doesNotMatch(launchMedia(item, url), /muted|loop|autoplay/);
-  assert.match(launchMedia({ ...item, video: null }, url), /<a class="watch"/);
+  const photo = launchMedia({ ...item, video: null }, url);
+  assert.match(photo, /<a class="watch"/);
+  assert.doesNotMatch(photo, /lookupVideo/);
+  assert.match(launchMedia({ ...item, video: null, seconds: 12 }, url), /lookupVideo/);
+  assert.match(launchMedia({ launch: item.launch }, url), /lookupVideo/);
   assert.match(thumbnail({ launch: { handle: "demo", body: "<img onerror=bad>" } }), /&lt;img onerror=bad&gt;/);
 });
 
+const launch = { id: "2134967586010054736", handle: "demo", title: "Test" };
+const original = "https://x.com/demo/status/" + launch.id;
+const poster = "https://pbs.twimg.com/amplify_video_thumb/123/img/demo.jpg";
+const video = "https://video.twimg.com/amplify_video/123/vid/avc1/1280x720/demo.mp4?tag=29";
+const clip = { type: "video", thumbnail_url: poster, url: video };
+const tweet = { id: launch.id, media: { videos: [clip] } };
+const response = (tweet) => ({ ok: true, json: async () => ({ tweet }) });
+
+test("Kuchi launches can play X clips while retaining their original poster and archive link", () => {
+  const archived = catalog.find((item) => item.slug);
+  const page = playground([{ ...archived, video }]);
+  const [item] = JSON.parse(page.split('id="catalog">')[1].split("</script>")[0]);
+  const url = "https://kuchi.kalarislabs.com/videos/" + item.slug;
+  const player = {};
+  const { launchMedia, setupPlayer } = playerUI({ ".launchVideo": player });
+  const markup = launchMedia(item, url);
+  assert.ok(markup.includes('poster="' + archived.poster + '"'));
+  assert.ok(markup.includes('src="' + video + '"'));
+  setupPlayer(item, url);
+  player.onerror();
+  assert.ok(player.outerHTML.includes(url));
+  assert.match(player.outerHTML, /lookupVideo/);
+});
+
+function missingPlayer(fetch, dialog = null) {
+  const item = { launch, poster };
+  const preview = {};
+  const player = {};
+  const location = { hash: "#launch/" + launch.id };
+  const window = new EventTarget();
+  const button = {
+    isConnected: true,
+    closest: (selector) => selector === ".mediaPreview" ? preview : dialog,
+  };
+  const elements = {
+    ".lookupVideo": button,
+    get ".launchVideo"() { return preview.outerHTML?.includes("<video") ? player : null; },
+  };
+  const { launchMedia, setupPlayer } = playerUI(elements, { fetch, location, window });
+  const markup = launchMedia(item, original);
+  setupPlayer(item, original);
+  return { markup, button, preview, player, location, window };
+}
+
+test("a missing clip is looked up only on request, with just the public post ID", async () => {
+  const requests = [];
+  const { markup, button, preview, player } = missingPlayer(async (url, options) => {
+    requests.push({ url, options });
+    return response(tweet);
+  });
+  assert.match(markup, /<button [^>]*lookupVideo/);
+  assert.ok(markup.includes(original));
+  assert.equal(requests.length, 0);
+  const pending = button.onclick();
+  assert.equal(button.disabled, true);
+  await button.onclick();
+  await pending;
+  assert.equal(requests.length, 1);
+  const [{ url, options }] = requests;
+  assert.equal(url, "https://api.fxtwitter.com/status/" + launch.id);
+  assert.equal(options.credentials, "omit");
+  assert.equal(options.referrerPolicy, "no-referrer");
+  assert.equal(options.redirect, "error");
+  assert.match(preview.outerHTML, /<video .* controls /);
+  assert.ok(preview.outerHTML.includes('src="' + video + '"'));
+  player.onerror();
+  assert.ok(player.outerHTML.includes(original));
+  assert.doesNotMatch(player.outerHTML, /<video|lookupVideo/);
+});
+
+test("unavailable, mismatched and untrusted clips leave a usable original post link", async () => {
+  const unsafe = { ...clip, url: video.replace(".com", ".com.evil") };
+  for (const fetch of [
+    async () => { throw Error("offline"); },
+    async () => ({ ...response(tweet), ok: false, status: 429 }),
+    async () => response({ ...tweet, id: "2134967586010054737" }),
+    async () => response({ id: launch.id, quote: tweet }),
+    async () => response({ id: launch.id, media: { videos: [unsafe] } }),
+  ]) {
+    const { markup, button, preview } = missingPlayer(fetch);
+    await button.onclick();
+    assert.ok(markup.includes('href="' + original + '"'));
+    assert.equal(preview.outerHTML, undefined);
+    assert.match(button.outerHTML, /role="status".*unavailable/);
+    assert.doesNotMatch(button.outerHTML, /<video|lookupVideo|\.evil/);
+  }
+});
+
+test("a late lookup cannot overwrite a different launch or a detached player", async () => {
+  for (const navigate of [
+    ({ location, window }) => {
+      location.hash = "#library";
+      window.dispatchEvent(new Event("hashchange"));
+    },
+    ({ button }) => { button.isConnected = false; },
+    ({ dialog }) => {
+      dialog.open = false;
+      dialog.dispatchEvent(new Event("close"));
+    },
+  ]) {
+    const dialog = Object.assign(new EventTarget(), { open: true });
+    const { promise, resolve } = Promise.withResolvers();
+    let signal;
+    const view = missingPlayer((url, options) => {
+      signal = options.signal;
+      return promise;
+    }, dialog);
+    const pending = view.button.onclick();
+    navigate({ ...view, dialog });
+    if (view.button.isConnected) assert.equal(signal.aborted, true);
+    resolve(response(tweet));
+    await pending;
+    assert.equal(view.preview.outerHTML, undefined);
+    assert.equal(view.button.outerHTML, undefined);
+  }
+});
+
+const samples = JSON.parse(readFileSync(new URL("../site/samples.json", import.meta.url), "utf8"));
+
+test("replays show the earliest 25 distinct authors across archived and sampled quotes", () => {
+  const archive = JSON.parse(readFileSync(new URL("../site/launches.json", import.meta.url), "utf8"));
+  const archived = new Map(archive.map(({ launch, quotes }) => [launch.id, quotes]));
+  for (const { launch, quotes } of items) {
+    const candidates = [...(archived.get(launch.id) ?? []), ...(samples[launch.id] ?? [])];
+    const earliest = new Map();
+    for (const { id, handle } of candidates) {
+      const author = handle.toLowerCase();
+      if (author === launch.handle.toLowerCase()) continue;
+      const snowflake = BigInt(id);
+      if (!earliest.has(author) || snowflake < earliest.get(author)) earliest.set(author, snowflake);
+    }
+    const expected = [...earliest.values()].sort((a, b) => Number(a - b)).slice(0, 25);
+    assert.deepEqual(quotes.map((q) => BigInt(q.id)), expected, launch.id);
+  }
+});
+
 test("replays use attributed, deduplicated quotes and real profile image URLs", () => {
-  const samples = JSON.parse(readFileSync(new URL("../site/samples.json", import.meta.url), "utf8"));
   const replays = items.filter((s) => s.quotes.length);
   assert.ok(replays.length >= 50);
   const postIds = new Set();
@@ -147,14 +294,16 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
     assert.equal(new Set(sample.map((q) => q.handle.toLowerCase())).size, sample.length);
     for (const q of sample) {
       assert.ok(["matched", "provider"].includes(q.parentCheck));
-      assert.ok(item.quotes.some((row) => row.id === q.id));
       assert.ok(!postIds.has(q.id));
       postIds.add(q.id);
     }
   }
   for (const item of replays) {
     assert.deepEqual(normalize(item, { allowMissingFollowers: true }).quotes, item.quotes);
-    assert.ok(item.quotes.length > 0);
+    assert.ok(item.quotes.length > 0 && item.quotes.length <= 25);
+    const handles = item.quotes.map((q) => q.handle.toLowerCase());
+    assert.equal(new Set(handles).size, handles.length);
+    assert.ok(!handles.includes(item.launch.handle.toLowerCase()));
     for (const q of item.quotes) {
       assert.equal(q.quotedId, item.launch.id);
       const sample = samples[item.launch.id]?.find((row) => row.id === q.id);

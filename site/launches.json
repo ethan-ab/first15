@@ -258,7 +258,9 @@
         "followers": 4334,
         "quotedId": "2134967586010054736"
       }
-    ]
+    ],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2134934253964283905/vid/avc1/1280x720/3CYn9LTMOcV8Kv75.mp4?tag=29"
   },
   {
     "launch": {
@@ -280,7 +282,9 @@
     "replies": 739,
     "bookmarks": 11265,
     "take": "Claude introduces three tools through the same project. Planning, tracking and presenting give each tool a distinct role in a connected workflow.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2120202847098736640/vid/avc1/1280x720/HkOUT6d2_z_208bZ.mp4?tag=29"
   },
   {
     "launch": {
@@ -302,7 +306,9 @@
     "replies": 1865,
     "bookmarks": 4790,
     "take": "Grok Bot uses three verbs to distinguish looking something up from ongoing monitoring. A reader can pick the one that matches their current X workflow.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2107948628950298624/vid/avc1/1920x1080/tlGtL_3iQXfm7WuO.mp4"
   },
   {
     "launch": {
@@ -324,7 +330,9 @@
     "replies": 2347,
     "bookmarks": 4268,
     "take": "Grok Bot turns the release into a two-step instruction for the iPhone Action Button. The announcement doubles as an onboarding guide.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2112252262500446208/vid/avc1/1280x720/kXShFF-0PEWewt_F.mp4?tag=29"
   },
   {
     "launch": {
@@ -346,7 +354,9 @@
     "replies": 703,
     "bookmarks": 2822,
     "take": "Grok Bot names the shopping capability and follows with setup instructions. The post makes the first user action, connecting a payment method, explicit.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2093419690362314753/vid/avc1/1280x720/eWJ3UMK7hibESacG.mp4?tag=29"
   },
   {
     "launch": {
@@ -368,7 +378,9 @@
     "replies": 1541,
     "bookmarks": 2214,
     "take": "Grok Bot names three kinds of information the vault can retain. That specificity helps people understand both the convenience and the trust the feature requires.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2113716259032592384/vid/avc1/1280x720/plo-8mYl9zZ_m4Ja.mp4?tag=29"
   },
   {
     "launch": {
@@ -390,7 +402,9 @@
     "replies": 464,
     "bookmarks": 8290,
     "take": "Notion uses shared memory as the central idea. Showing a conversation beside the database makes it possible to trace where an agent gets its context.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2118056468381679616/vid/avc1/1280x720/lx90JRrEcjcIhzvG.mp4?tag=29"
   },
   {
     "launch": {
@@ -412,7 +426,9 @@
     "replies": 2392,
     "bookmarks": 2268,
     "take": "Grok Bot condenses the announcement into a single new capability, placing calls. The video can spend its time demonstrating the call itself.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2118043621249433600/vid/avc1/1920x1080/cOs6k3ZkBGObOn6g.mp4"
   },
   {
     "launch": {
@@ -434,7 +450,9 @@
     "replies": 435,
     "bookmarks": 3077,
     "take": "Poke pairs its introduction with news about Apple Messages access. The invitation to text the assistant uses the same channel the announcement is selling.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2062574339376160769/vid/avc1/960x720/3Eis6DlReLuo6hpS.mp4?tag=27"
   },
   {
     "launch": {
@@ -456,7 +474,9 @@
     "replies": 532,
     "bookmarks": 1334,
     "take": "Cursor follows its broad claim about controlling a computer with a precise example. An agent operating the iOS Simulator lets developers see both the feature and the test.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2113661477857165312/vid/avc1/1280x720/nSmVMbAhsgFcURIz.mp4?tag=16"
   },
   {
     "launch": {
@@ -478,7 +498,9 @@
     "replies": 1103,
     "bookmarks": 1923,
     "take": "Grok Bot shifts the focus from individual use to collaboration. Chat, meetings and shared work surfaces show where a second person enters the workflow.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2120580701489889280/vid/avc1/1920x1080/BDhW_GY4lPxCEeGk.mp4"
   },
   {
     "launch": {
@@ -500,7 +522,9 @@
     "replies": 429,
     "bookmarks": 8450,
     "take": "Anthropic gives parallel agent work a visual structure. A task branches into phases and recombines, with time and budget visible alongside the result.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2108590358581874688/vid/avc1/1280x720/JaXff4zUKUnP4MKq.mp4?tag=29"
   },
   {
     "launch": {
@@ -522,7 +546,9 @@
     "replies": 333,
     "bookmarks": 4624,
     "take": "Three commands to delete familiar apps make the replacement pitch clear before Strawberry appears. The rest of the announcement has to justify replacing all three.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2114634365208567808/vid/avc1/1280x720/hsoQvMvFT9gfVuFT.mp4?tag=29"
   },
   {
     "launch": {
@@ -544,7 +570,9 @@
     "replies": 128,
     "bookmarks": 818,
     "take": "Vida describes a desktop agent through a sequence of actions, from remembering context to anticipating a task. The video has to show where the agent steps in.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2069708357334634496/vid/avc1/1280x720/N1-z2-47U_3KpuCw.mp4?tag=28"
   },
   {
     "launch": {
@@ -566,7 +594,9 @@
     "replies": 122,
     "bookmarks": 1180,
     "take": "Krea gives two model variants separate jobs. One targets speed and the other image quality, so the benchmark has a practical consequence for buyers.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2112560706319261696/vid/avc1/1280x720/I09XfdJSlPHN1GRN.mp4?tag=29"
   },
   {
     "launch": {
@@ -588,7 +618,9 @@
     "replies": 275,
     "bookmarks": 5990,
     "take": "Terminus Notes uses a trip plan to demonstrate text editing, chat and maps in one document. The open-source message arrives after a concrete use case.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2117336516540370944/vid/avc1/1920x1080/7hIgFKR2OW5O1Nhy.mp4"
   },
   {
     "launch": {
@@ -610,7 +642,9 @@
     "replies": 64,
     "bookmarks": 385,
     "take": "Synthesia sets a price and a turnaround time for a branded video before naming Syren. The audience can compare that claim with its last production budget.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2107850472858025984/vid/avc1/1920x1080/jFSzbFN3H0WDIGvi.mp4"
   },
   {
     "launch": {
@@ -632,7 +666,9 @@
     "replies": 424,
     "bookmarks": 613,
     "take": "Grok Bot presents shopping as a sequence from comparing options to tracking orders. The last step extends the pitch beyond checkout.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2117735046065070080/vid/avc1/1280x720/NpTSF5iiwOfH_Qje.mp4?tag=29"
   },
   {
     "launch": {
@@ -654,7 +690,9 @@
     "replies": 137,
     "bookmarks": 1208,
     "take": "ElevenLabs presents latency and accuracy as a tradeoff and then gives a response-time claim. The listener has a specific pause to listen for in the demo.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2112550280348975105/vid/avc1/1280x720/oE-P1QbaUgg4UY27.mp4?tag=29"
   },
   {
     "launch": {
@@ -676,7 +714,9 @@
     "replies": 207,
     "bookmarks": 1762,
     "take": "Arcads pairs a funding figure with a developer tool analogy. Someone who knows Claude Code can picture the proposed workflow for Meta ads in a single sentence.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2084609854891601920/vid/avc1/1280x720/a5dT7Q2Z6XkMNL5K.mp4?tag=29"
   },
   {
     "launch": {
@@ -698,7 +738,9 @@
     "replies": 219,
     "bookmarks": 2837,
     "take": "Photon names an iMessage app interface and immediately offers examples, including a menu and a game. The examples show what can happen inside the conversation.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2067320299213991936/vid/avc1/1280x720/lxLgBBm3nMLPtvDs.mp4?tag=28"
   },
   {
     "launch": {
@@ -720,7 +762,9 @@
     "replies": 150,
     "bookmarks": 408,
     "take": "Notion groups several updates under a single announcement. The bullet list gives readers separate points to discuss, from agent behavior to pricing.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2112266387842588672/vid/avc1/1920x1080/GxS3w9lLVFVwFJla.mp4"
   },
   {
     "launch": {
@@ -742,7 +786,9 @@
     "replies": 107,
     "bookmarks": 1944,
     "take": "Treg and Jev start at a terminal and end with creator data. Moving from one command to the resulting audience breakdown makes the API output tangible.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2118657819331481600/vid/avc1/1920x1080/V5h4wdqT1RtgvCn5.mp4"
   },
   {
     "launch": {
@@ -764,7 +810,9 @@
     "replies": 120,
     "bookmarks": 3945,
     "take": "Instinct frames the release around an imbalance between individual traders and investment firms. It identifies the intended buyer before describing the software.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2110438822031106048/vid/avc1/3840x2160/2qyt20yAXhdSKAkL.mp4"
   },
   {
     "launch": {
@@ -786,7 +834,9 @@
     "replies": 165,
     "bookmarks": 1396,
     "take": "Hermes names the exact screen where people can try the feature. Identity and naming controls make the broad idea of a configurable agent easy to demonstrate.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2064758708018569216/vid/avc1/720x720/dXAFiUSUrFQQv8Oq.mp4?tag=27"
   },
   {
     "launch": {
@@ -808,7 +858,9 @@
     "replies": 97,
     "bookmarks": 443,
     "take": "Kombai sets rising expectations for code generation against a specific design problem. That tension gives the product demo a question to answer.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2061824241079853056/vid/avc1/1280x720/C06guXHgf2JhZrwh.mp4?tag=27"
   },
   {
     "launch": {
@@ -830,7 +882,9 @@
     "replies": 146,
     "bookmarks": 220,
     "take": "Cursor shows the method name in the announcement. Developers can see how to intervene during an agent run and where the new message enters the sequence.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2107140983238664192/vid/avc1/1280x720/qLNKbCxACGCDGvLM.mp4?tag=16"
   },
   {
     "launch": {
@@ -852,7 +906,9 @@
     "replies": 94,
     "bookmarks": 529,
     "take": "Photon opens with a credit offer for developers. The list of channels then tells them which integrations they could try with that credit.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2110783324927234048/vid/avc1/1920x1080/xcnVfQljafKrLAZ7.mp4"
   },
   {
     "launch": {
@@ -874,7 +930,9 @@
     "replies": 60,
     "bookmarks": 1296,
     "take": "CrowdReply leads with a revenue projection for citation outreach. The figure is the pitch, so the useful follow-up is to check the assumptions linking rankings to sales.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2105311984585756672/vid/avc1/1280x720/T79QQPS6GoPaIHll.mp4?tag=16"
   },
   {
     "launch": {
@@ -896,7 +954,9 @@
     "replies": 103,
     "bookmarks": 8868,
     "take": "TasteSkill pairs its rewrite announcement with an inventory of what the coding agent receives, including art direction and assets. Those are concrete things a developer can inspect.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2110085056467218432/vid/avc1/1920x1080/G-hxTSJxjXwkVn64.mp4"
   },
   {
     "launch": {
@@ -918,7 +978,9 @@
     "replies": 62,
     "bookmarks": 273,
     "take": "Vercel leads with the workload, running a backend, then names Python, containers and background jobs. Each item answers a different technical objection.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2110786322348867584/vid/avc1/1280x720/KBh3ukfTwh1YB0OX.mp4?tag=16"
   },
   {
     "launch": {
@@ -940,7 +1002,9 @@
     "replies": 190,
     "bookmarks": 2771,
     "take": "Lightreel opens with a familiar time sink, then puts a number on the videos it says it can examine. The contrast translates a large dataset into hours of manual research.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2033587602247368704/vid/avc1/1280x720/WCjsRWs1FpzPK8KU.mp4?tag=21"
   },
   {
     "launch": {
@@ -962,7 +1026,9 @@
     "replies": 40,
     "bookmarks": 650,
     "take": "Browserbase explains BELL by crediting the components behind it. Each named dependency gives a different developer community a reason to inspect the stack.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2114762838984290304/vid/avc1/1280x720/dW2vLkuVZlz0kNbc.mp4?tag=29"
   },
   {
     "launch": {
@@ -984,7 +1050,9 @@
     "replies": 93,
     "bookmarks": 764,
     "take": "Allo gives a software agent a physical object, a phone. The short announcement leaves the demonstration to explain what the new connection makes possible.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2115793189684588544/vid/avc1/1280x720/7pHr0Jqx88WbaXV0.mp4?tag=14"
   },
   {
     "launch": {
@@ -1006,7 +1074,9 @@
     "replies": 127,
     "bookmarks": 172,
     "take": "Cash App describes the opt-in step and the weekly reward schedule together. The announcement also addresses a likely question about lockups.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2103200574988791808/vid/avc1/720x720/rpR45fU1BMUoYQI4.mp4?tag=29"
   },
   {
     "launch": {
@@ -1028,7 +1098,9 @@
     "replies": 245,
     "bookmarks": 2281,
     "take": "ElevenLabs starts with an existing chat agent and shows how to add speech. Multilingual exchanges and turn-taking give the viewer two behaviors to judge.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2057912694544441344/vid/avc1/1280x720/Ye4lIARJQWRHtD7g.mp4?tag=14"
   },
   {
     "launch": {
@@ -1050,7 +1122,9 @@
     "replies": 42,
     "bookmarks": 121,
     "take": "Readwise starts with a familiar habit, revisiting highlights, before explaining the rebuild. Existing users can immediately place the new design in their routine.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2079973747889717248/vid/avc1/1280x720/75JmKilK9TFQomqm.mp4?tag=29"
   },
   {
     "launch": {
@@ -1072,7 +1146,9 @@
     "replies": 49,
     "bookmarks": 217,
     "take": "Notion Calendar explicitly addresses iOS users and signals a rebuild. The announcement sets up a side-by-side comparison with an app many readers already know.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2118407123084410880/vid/avc1/1920x1080/QcvTqIAev3Jp3QIS.mp4"
   },
   {
     "launch": {
@@ -1094,7 +1170,9 @@
     "replies": 121,
     "bookmarks": 207,
     "take": "Cursor introduces its chart command with the question that follows a first chart. A second prompt in the same conversation demonstrates the value of keeping context.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2108289722451996672/vid/avc1/1280x720/cts0F7a5g4XwIfqk.mp4?tag=16"
   },
   {
     "launch": {
@@ -1138,7 +1216,9 @@
     "replies": 48,
     "bookmarks": 1193,
     "take": "Replit gives the sales agent a finish line of 100 customers. That number makes the promise memorable and gives a founder a clear result to ask about.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2041198061851217927/vid/avc1/1284x720/XwSrVnTMUMRoD3GG.mp4?tag=21"
   },
   {
     "launch": {
@@ -1160,7 +1240,9 @@
     "replies": 23,
     "bookmarks": 480,
     "take": "Readwise leads with an integration and follows with the kinds of material it can save. The examples span desktop and mobile, making the workflow easy to picture.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2037536350468198400/vid/avc1/1280x720/K_Ot0GYM31cCviDX.mp4?tag=21"
   },
   {
     "launch": {
@@ -1182,7 +1264,9 @@
     "replies": 65,
     "bookmarks": 1175,
     "take": "The iPhone MCP demo connects a prompt to a visible change on the device. Showing setup first gives developers a way to follow the handoff.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2118307229472366592/vid/avc1/1920x1080/qnKeQrg5_tDvpYE5.mp4"
   },
   {
     "launch": {
@@ -1204,7 +1288,9 @@
     "replies": 28,
     "bookmarks": 237,
     "take": "Tavus places a new participant inside a meeting the customer already runs. Google Meet supplies the context, leaving the video to show how the participant behaves.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2074894531921838080/vid/avc1/1280x720/N6ZsSAz6o4SygBnx.mp4?tag=14"
   },
   {
     "launch": {
@@ -1226,7 +1312,9 @@
     "replies": 40,
     "bookmarks": 831,
     "take": "Pen.dev names both its host and its surface in the opening line. A canvas inside Codex tells developers where the workflow starts.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2117335719953973248/vid/avc1/1280x720/nHHOWA0F33IJQhOL.mp4?tag=29"
   },
   {
     "launch": {
@@ -1248,7 +1336,9 @@
     "replies": 13,
     "bookmarks": 110,
     "take": "Linear turns mobile coding into a short review sequence. Reading a diff, commenting on a line and sending feedback sound plausible on a phone.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2082855724443389952/vid/avc1/1280x720/kmIlUV_sKkOom7Mc.mp4?tag=29"
   },
   {
     "launch": {
@@ -1270,7 +1360,9 @@
     "replies": 37,
     "bookmarks": 124,
     "take": "Manus explains the output first, an installable desktop app. The two steps it says users can skip address the likely objections to publishing a desktop version.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2115109622394785792/vid/avc1/1280x720/QOMnHFkOmtvl3S2M.mp4?tag=29"
   },
   {
     "launch": {
@@ -1292,7 +1384,9 @@
     "replies": 52,
     "bookmarks": 171,
     "take": "Paper uses a single line of text as a test surface. Changes in selection, lettering and layout make the editing controls legible without a long explanation.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2117331056861020160/vid/avc1/1080x1080/Vs9vUxEByxkgwxYR.mp4"
   },
   {
     "launch": {
@@ -1314,7 +1408,9 @@
     "replies": 23,
     "bookmarks": 105,
     "take": "Riverside describes its editor through the part of editing that requires judgment, understanding the conversation. A before-and-after cut is a direct way to test that claim.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2077770270140518400/vid/avc1/1280x720/wfE6LrOpjgt3hS76.mp4?tag=29"
   },
   {
     "launch": {
@@ -1336,7 +1432,9 @@
     "replies": 85,
     "bookmarks": 13,
     "take": "Coinbase starts with a phrase from a group chat and connects it to a prediction feature. The familiar wording gives the reader a way to interpret the new button.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2114148143537467392/vid/avc1/1280x720/iyEnkLmbDa9Xv4KV.mp4?tag=16"
   },
   {
     "launch": {
@@ -1358,7 +1456,9 @@
     "replies": 64,
     "bookmarks": 716,
     "take": "The design-to-code announcement pairs the input and output in the feature name. A viewer can compare the source design with what the agent builds.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2117595140865093633/vid/avc1/1920x1080/WIz7MR4wRNv2og8h.mp4"
   },
   {
     "launch": {
@@ -1380,7 +1480,9 @@
     "replies": 33,
     "bookmarks": 163,
     "take": "Lovart opens with a new input method, then lists what speaking lets a designer do on the canvas. The concrete action is editing without touching the keyboard.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2033904816939012098/vid/avc1/1296x720/rgGU2h2X9HtDG4rt.mp4?tag=21"
   },
   {
     "launch": {
@@ -1402,7 +1504,9 @@
     "replies": 60,
     "bookmarks": 18,
     "take": "Coinbase opens with a question about recurring purchases and answers it with direct deposit settings. That puts the setup step alongside the claim about fees.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2114718431052529664/vid/avc1/1280x720/AKLsphNntVvPSUcc.mp4?tag=16"
   },
   {
     "launch": {
@@ -1424,7 +1528,9 @@
     "replies": 22,
     "bookmarks": 743,
     "take": "Native Cook quantifies the library and tells designers how to inspect it. Video previews let them evaluate motion as well as static layouts.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "animatiq",
+    "video": "https://video.twimg.com/amplify_video/2117642927619149824/vid/avc1/1920x1080/ZbMlDTHuV3YlqCl3.mp4"
   },
   {
     "launch": {
@@ -1446,7 +1552,9 @@
     "replies": 31,
     "bookmarks": 10,
     "take": "Actify introduces a general computer automation platform through a single job search workflow. A prospective user can evaluate the product against a task they already do.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2080323966493966336/vid/avc1/1280x720/-E4WCmXOcK4x2qQF.mp4?tag=29"
   },
   {
     "launch": {
@@ -1468,7 +1576,9 @@
     "replies": 25,
     "bookmarks": 213,
     "take": "Studiyo uses one animation to explain a widget’s state. The hammering motion tells the viewer when the agent is working.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2101326940288487424/vid/avc1/720x720/-6UDpL9OFUTnAZlw.mp4?tag=29"
   },
   {
     "launch": {
@@ -1490,7 +1600,9 @@
     "replies": 545,
     "bookmarks": 1725,
     "take": "Raylight shows the editing timeline after the generated footage. That second view answers an important question for motion designers about changing the result.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2117632456954187776/vid/avc1/1280x720/P-MUTP7tzvJlbDgM.mp4?tag=29"
   },
   {
     "launch": {
@@ -1512,7 +1624,9 @@
     "replies": 42,
     "bookmarks": 209,
     "take": "Reason opens with a broad performance claim. The useful question for a developer watching the demo is which task the agent completes and how the result is checked.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2117986320173998080/vid/avc1/1280x720/1uppKtA6eceUo6Sb.mp4?tag=29"
   },
   {
     "launch": {
@@ -1534,7 +1648,9 @@
     "replies": 1,
     "bookmarks": 2,
     "take": "Go-lo centers the announcement on what happens before a match. The feature becomes visible on the lock screen without the fan opening the app.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2087475602655739904/vid/avc1/720x720/uMutPLZ3sx8OdQ0K.mp4?tag=29"
   },
   {
     "launch": {
@@ -1556,7 +1672,9 @@
     "replies": 15,
     "bookmarks": 164,
     "take": "Ghosthand names a real iPhone as the thing an agent gains. That gives the audience a concrete distinction to look for in the recording.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2118078920918474752/vid/avc1/1280x720/oQnpCVguaM7vti5R.mp4?tag=29"
   },
   {
     "launch": {
@@ -1578,6 +1696,8 @@
     "replies": 21,
     "bookmarks": 240,
     "take": "Remocn leads with a version number and the component collection. The audience can judge whether the new motion assets fit a project by seeing them in use.",
-    "quotes": []
+    "quotes": [],
+    "imageSource": "fx",
+    "video": "https://video.twimg.com/amplify_video/2118385930352390144/vid/avc1/1280x720/wvk-52aU0s2ZJ1VA.mp4?tag=29"
   }
 ]

@@ -189,11 +189,12 @@ function mountReport({
   const notes = new Map(),
     saved = new Set();
   const creators = new Set(quotes.map(key));
+  // Keep the full launch history when a refreshed snapshot omits creators.
   try {
     for (const [k, n] of JSON.parse(localStorage.getItem(storageKey + "notes") || "[]"))
-      if (creators.has(k) && typeof n === "string") notes.set(k, n);
+      if (typeof k === "string" && typeof n === "string") notes.set(k, n);
     for (const k of JSON.parse(localStorage.getItem(storageKey + "saved") || "[]"))
-      if (creators.has(k)) saved.add(k);
+      if (typeof k === "string") saved.add(k);
   } catch {}
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
@@ -279,8 +280,9 @@ function mountReport({
     return `<button class="save${full ? " boxed" : ""}" data-save="${q.i}" aria-pressed="${on}" title="${on ? "Unsave" : "Save"} @${q.handle}">${icon("save")}${full ? "<span>" + (on ? "Saved" : "Save creator") + "</span>" : ""}</button>`;
   }
   function showCount() {
-    $("#count").textContent = saved.size;
-    $("#count").hidden = !saved.size;
+    const count = [...saved].filter((handle) => creators.has(handle)).length;
+    $("#count").textContent = count;
+    $("#count").hidden = !count;
   }
   function persist(q) {
     if (saved.has(key(q))) saved.delete(key(q));

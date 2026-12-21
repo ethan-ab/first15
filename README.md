@@ -27,7 +27,7 @@ Official accounts, staff, former staff and outside relationships are counted sep
 
 Open [Quote replay](https://ethan-ab.github.io/first15/#replays) for sampled launches or [Affiliations](https://ethan-ab.github.io/first15/#disclosures) for launches with a public relationship statement. Select a creator to see the quote source, the evidence for any role, and links to X. The CSV includes the quote source when available.
 
-The December 21, 2026 collection used up to two pages from [AnyAPI's X quote endpoint](https://getanyapi.com/api/twitter/quotes) per sampled launch, prioritizing high-view posts. We sorted by publication time, excluded the launch account and selected the earliest returned post per creator for up to 25 accounts. Earlier posts can fall outside those pages. The [Treg replay](https://ethan-ab.github.io/first15/#replay/2134967586010054736) also keeps 18 direct quotes from the original collection.
+The December 21, 2026 collection used up to two pages from [AnyAPI's X quote endpoint](https://getanyapi.com/api/twitter/quotes) per sampled launch, prioritizing high-view posts. We sorted by publication time, excluded the launch account and selected the earliest returned post per creator for up to 25 accounts. Earlier posts can fall outside those pages. The [Treg replay](https://ethan-ab.github.io/first15/#replay/2134967586010054736) applies the same limit after merging its 18 archived quotes with the new sample.
 
 **Cross-checked** means FxTwitter returned the same quote ID, quoted launch ID and creator handle. **AnyAPI only** means the quote came from the provider's results without a separate match. We excluded conflicting results. Launch handles reflect the archive and can change. Post IDs identify the original launch.
 
@@ -39,7 +39,9 @@ The separate local JSON import keeps files on your device. The [offline demo](ht
 
 The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. The main view compares each action with the other launches in the three-month window that report that action. Earlier entries use the full library. Metric capture times differ. A video length filter only includes known durations.
 
-Library cards show still previews or a text excerpt. Older entries without either show the author and title. Open a launch to play its video when the catalog includes an original X MP4. GIFs loop silently unless you prefer reduced motion. Tap the animation to pause or resume it. If the video becomes unavailable, the preview links to the source.
+Open [Videos](https://ethan-ab.github.io/first15/#videos) for launches with a direct X MP4. Cards load only previews. Open a launch for playback and use **All dates** to include older videos. GIFs appear in the full library and loop silently unless you prefer reduced motion. Tap an animation to pause or resume it.
+
+The catalog links to the original files on X. A clip can disappear after collection. If a clip is missing or fails to load, you can follow the source link or use the video lookup button when offered. That button sends the public post ID to FxTwitter. The player accepts only an attachment returned for that exact post.
 
 For a new analysis, select the original post at the center of the replay map to see its attachment. LaunchReplay uses the photo or video returned during verification. Local JSON reports stay offline.
 

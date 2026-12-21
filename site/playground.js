@@ -25,6 +25,7 @@ const external = 'target="_blank" rel="noopener noreferrer"';
 const actions = `<a class="github" href="${repo}" ${external}>GitHub ↗</a>
 <button id="analyze" class="boxed">+ Analyze<span> a launch</span></button>`;
 const collections = new Map([
+  ["#videos", "Videos"],
   ["#replays", "Quote replay"],
   ["#disclosures", "Affiliations"],
 ]);
@@ -55,6 +56,7 @@ let period = "Last 3 months",
 const pageSize = 36;
 const filters = {
   All: () => true,
+  Videos: (s) => isClip(s.video) && !isGif(s),
   "Quote replay": (s) => s.quotes.length > 0,
   Affiliations: (s) => disclosureCount(s) > 0,
   "Under 30s": (s) => s.seconds > 0 && s.seconds < 30,
@@ -110,11 +112,19 @@ function thumbnail(item) {
   const badge = isGif(item) ? "GIF" : item.seconds ? runtime(item.seconds) : "";
   return `<div class="frame">${inner}${badge ? `<span class="runtime">${badge}</span>` : ""}</div>`;
 }
-function launchLink(item, url) {
-  return `<a class="watch" href="${url}" ${external} aria-label="View launch on ${item.slug ? "Kuchi" : "X"}">${thumbnail(item)}${item.seconds || item.video ? "<span>▶</span>" : ""}</a>`;
+const unavailable = '<span role="status">Video unavailable here</span>';
+function launchLink(item, url, lookup = false) {
+  const action = lookup
+    ? `<button class="lookupVideo boxed" aria-live="polite">${item.video ? "Retry" : "Look up"} video via FxTwitter</button>`
+    : item.video ? unavailable : "";
+  return `<div class="mediaPreview">${thumbnail(item)}${action}
+    <a class="watch" href="${url}" ${external}>Open on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
 }
 function launchMedia(item, url) {
-  if (!item.video) return launchLink(item, url);
+  if (!item.video) {
+    const lookup = !item.poster || item.seconds > 0 || item.poster.includes("_video_thumb/");
+    return launchLink(item, url, lookup);
+  }
   const attrs = `class="launchVideo" playsinline poster="${item.poster}" src="${item.video}"`;
   if (!isGif(item))
     return `<video ${attrs} controls preload="metadata" aria-label="${escapeHtml(item.launch.title)}"></video>`;
@@ -122,12 +132,71 @@ function launchMedia(item, url) {
     <video ${attrs} muted loop preload="none" aria-hidden="true"></video><span class="runtime">GIF</span>
   </button>`;
 }
-function setupPlayer(item, url) {
+async function readPost(id, controller) {
+  const { signal } = controller;
+  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch("https://api.fxtwitter.com/status/" + id, {
+      signal,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+    });
+    if (!response.ok) {
+      if (response.status === 429 || response.status >= 500)
+        throw Object.assign(Error("Verification service busy. Try again later."), { stop: true });
+      throw Error("Post unavailable. Check the original link.");
+    }
+    return (await response.json()).tweet;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+function setupLookup(item, url) {
+  const button = el(".lookupVideo");
+  if (!button) return;
+  const { id } = item.launch;
+  const hash = location.hash;
+  const dialog = button.closest("dialog");
+  const current = () => button.isConnected && location.hash === hash && (!dialog || dialog.open);
+  button.onclick = async () => {
+    if (button.disabled || !current()) return;
+    button.disabled = true;
+    button.textContent = "Looking up video…";
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    dialog?.addEventListener("close", cancel, { once: true });
+    window.addEventListener("hashchange", cancel, { once: true });
+    let media;
+    try {
+      const tweet = await readPost(id, controller);
+      if (tweet?.id === id && !controller.signal.aborted) media = postMedia(tweet);
+    } catch {
+      // The external source remains available if the lookup fails.
+    } finally {
+      dialog?.removeEventListener("close", cancel);
+      window.removeEventListener("hashchange", cancel);
+    }
+    if (!current()) return;
+    if (!media?.video) {
+      button.outerHTML = unavailable;
+      return;
+    }
+    const found = { ...item, poster: item.slug ? item.poster : media.poster, video: media.video };
+    button.closest(".mediaPreview").outerHTML = launchMedia(found, url);
+    setupPlayer(found, url, false);
+  };
+}
+function setupPlayer(item, url, canRetry = true) {
   const player = el(".launchVideo");
-  if (!player) return;
+  if (!player) return setupLookup(item, url);
   const toggle = el(".gifToggle");
   player.onerror = () => {
-    (toggle || player).outerHTML = launchLink(item, url);
+    if (player.isConnected === false) return;
+    const retry = canRetry && !toggle;
+    (toggle || player).outerHTML = launchLink(item, url, retry);
+    if (retry) setupLookup(item, url);
   };
   if (!toggle) return;
   const play = () => player.play().catch(() => {}); // Autoplay may require a user gesture.
@@ -324,7 +393,7 @@ function breakdown(item) {
  <p class="context">#${number(focus.rank)} of ${number(focus.count)} by ${kind} per view${recent(item) ? " in the three-month sample" : ""}.</p>
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White line = median</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
- <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X preview via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
+ <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
   el("#discover").onclick = () => importPanel(x);
   setupPlayer(item, video);
 }
@@ -363,8 +432,9 @@ function route() {
       `<a class="back" href="${item ? "#launch/" + id : "#library"}">← ${item ? "Breakdown" : "Library"}</a>`;
     el(".actions").insertAdjacentHTML("afterbegin", actions);
     active = mountReport(structuredClone(report), (paragraph) => {
-      if (!report.poster) return;
-      const url = "https://x.com/" + report.launch.handle + "/status/" + report.launch.id;
+      if (!item && !report.poster) return;
+      const url = report.slug ? archive + "/" + report.slug
+        : "https://x.com/" + report.launch.handle + "/status/" + report.launch.id;
       paragraph.insertAdjacentHTML("afterend", launchMedia(report, url));
       setupPlayer(report, url);
     });
@@ -481,27 +551,6 @@ function importPanel(startUrl = "") {
     answers = el("#quoteLinks");
   let controller;
   dialog.addEventListener("close", () => controller?.abort(), { once: true });
-  async function read(id) {
-    const { signal } = controller;
-    if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    try {
-      const response = await fetch("https://api.fxtwitter.com/status/" + id, {
-        signal,
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        redirect: "error",
-      });
-      if (!response.ok) {
-        if (response.status === 429 || response.status >= 500)
-          throw Object.assign(Error("Verification service busy. Try again later."), { stop: true });
-        throw Error("Post unavailable. Check the original link.");
-      }
-      return (await response.json()).tweet;
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
   check.onclick = async () => {
     const launch = postLink(link.value);
     if (!launch) {
@@ -519,7 +568,7 @@ function importPanel(startUrl = "") {
       const result = await verifyLinks(
         launch.id,
         ids,
-        read,
+        (id) => readPost(id, controller),
         (n, total) => {
           check.textContent = "Checking link " + n + " of " + total + "…";
         },

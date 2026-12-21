@@ -36,5 +36,14 @@ for (const item of catalog) {
     const delay = Math.floor((postMillis(q.id) - postMillis(id)) / 1000);
     byId.set(q.id, { ...q, quotedId: id, delay });
   }
-  item.quotes = [...byId.values()].sort((a, b) => a.delay - b.delay || a.id.localeCompare(b.id));
+  // Apply the creator limit after combining the archive and the newer sample.
+  const seen = new Set();
+  item.quotes = [];
+  for (const quote of [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+    const handle = quote.handle.toLowerCase();
+    if (seen.has(handle) || handle === item.launch.handle.toLowerCase()) continue;
+    seen.add(handle);
+    item.quotes.push(quote);
+    if (seen.size === 25) break;
+  }
 }
