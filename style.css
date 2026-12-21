@@ -454,6 +454,26 @@ output {
 .sampleTiming.late {
   color: #efc587;
 }
+.sampleTiming button {
+  margin-left: 10px;
+  color: var(--lime);
+  font: inherit;
+  text-underline-offset: 3px;
+}
+.sampleTiming button:hover {
+  text-decoration: underline;
+}
+.publication {
+  margin-top: 15px;
+  color: #dadde2;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.publication small {
+  display: block;
+  margin-top: 4px;
+  color: var(--quiet);
+}
 .coverageGap {
   position: absolute;
   inset: 3px auto 0 0;
@@ -1314,6 +1334,7 @@ td:nth-child(5) {
   flex-wrap: wrap;
 }
 @media (min-width: 631px) {
+  .meta > time::before,
   .meta > span:not(.sampleTiming)::before {
     content: "· ";
   }
@@ -1367,6 +1388,7 @@ td:nth-child(5) {
     margin-right: 4px;
     vertical-align: middle;
   }
+  .meta > time,
   .meta > span {
     flex-basis: 100%;
   }

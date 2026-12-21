@@ -42,6 +42,10 @@ function sampleCoverage(launch, quotes) {
   return { count, timing, late: first > 1500 };
 }
 
+function utcLabel(ms) {
+  return new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+}
+
 // Only explicit company roles use the team treatment. A contributor, partner or
 // investor can have a public relationship without being on staff.
 function affiliationKind(label) {
@@ -205,6 +209,23 @@ function mountReport({
     ? esc(title)
     : `<a href="${link(launch)}" target="_blank" rel="noopener">${esc(title)} ${icon("external")}</a>`;
   const date = Date.parse(launch.createdAt);
+  // Don't infer absolute dates for demos or local files with arbitrary IDs.
+  const xClock = !demo && /^\d{15,20}$/.test(launch.id) &&
+    Math.floor(date / 1000) === Math.floor(postMillis(launch.id) / 1000);
+  function published(q) {
+    if (q === launch) return date;
+    if (!xClock || !/^\d{15,20}$/.test(q.id) || elapsedSeconds(q.id, launch.id) !== q.delay) return;
+    return postMillis(q.id);
+  }
+  function publicationTime(q) {
+    const ms = published(q);
+    if (!Number.isFinite(ms)) return "";
+    const local = new Date(ms).toLocaleString(undefined, {
+      dateStyle: "medium", timeStyle: "long",
+    });
+    return `<div class="publication">${q === launch ? "Original post" : "Quote posted"} · <time datetime="${new Date(ms).toISOString()}">${utcLabel(ms)}</time>
+      <small>Your time · ${esc(local)}</small></div>`;
+  }
   const coverage = sampleCoverage(launch, quotes);
   const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
@@ -212,7 +233,7 @@ function mountReport({
     "@" +
     launch.handle +
     (Number.isFinite(date)
-      ? " · " + new Date(date).toISOString().slice(0, 16).replace("T", " ") + " UTC"
+      ? '<time datetime="' + new Date(date).toISOString() + '">' + utcLabel(date) + '</time>'
       : "") +
     (demo ? " · Fictional demo" : `<span>${coverage.count}</span>`) +
     (!demo && quotes.length
@@ -228,7 +249,7 @@ function mountReport({
     .filter(([value]) => Number.isSafeInteger(value))
     .map(([value, label]) => `<div><small>${label}</small>${fmt(value)}</div>`)
     .join("");
-  const originalPost = `<div class="original">${profile(launch)}<p>${esc(launch.body)}</p>
+  const originalPost = `<div class="original">${profile(launch)}${publicationTime(launch)}<p>${esc(launch.body)}</p>
    ${launchStats ? '<div class="figures">' + launchStats + "</div>" : ""}
    ${demo ? "" : '<a class="boxed" href="' + link(launch) + '" target="_blank" rel="noopener">View on X ' + icon("external") + "</a>"}</div>`;
   quotes.forEach((q, i) => {
@@ -319,9 +340,10 @@ function mountReport({
     );
   }
   function metrics(q) {
+    const ms = published(q);
     return (
       '<div class="bottom">' +
-      '<span title="Time after launch">' +
+      '<span title="' + (Number.isFinite(ms) ? "Quote posted " + utcLabel(ms) : "Time after launch") + '">' +
       clock(q.delay) +
       '</span><span title="Views">' +
       icon("views") +
@@ -371,6 +393,7 @@ function mountReport({
     const source = quoteSource(checks[q.id]?.parentCheck);
     const title = `<div class="profile" id="detailTitle">${profile(q)}</div>`;
     show(`${demo ? title : `<a class="profileLink" href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">${title}</a>`}
+  ${publicationTime(q)}
   ${original ? "" : disclosureLabel(q, true)}
   ${
     original

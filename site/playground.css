@@ -207,6 +207,17 @@ footer,
   gap: 7px;
   flex-wrap: wrap;
 }
+.launchAvatar {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #1d1e22;
+}
+.feature .launchAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
 .replayFlag {
   color: var(--lime);
 }

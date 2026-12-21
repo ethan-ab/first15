@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
+import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
 
 export const catalog = JSON.parse(readFileSync(new URL("./launches.json", import.meta.url), "utf8"));
 const recent = JSON.parse(readFileSync(new URL("./recent.json", import.meta.url), "utf8"));
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
 const early = JSON.parse(readFileSync(new URL("./early.json", import.meta.url), "utf8"));
-const postMillis = (id) => Number(BigInt(id) >> 22n) + 1288834974657;
+export const originals = JSON.parse(readFileSync(new URL("./originals.json", import.meta.url), "utf8"));
 for (const row of recent) {
   const { id, handle, name, title, views, likes, quoteCount, body = "", ...meta } = row;
-  const createdAt = new Date(postMillis(id)).toISOString();
   catalog.push({
     launch: {
       id,
@@ -15,7 +15,6 @@ for (const row of recent) {
       name: name || title.split(" · ")[0],
       title,
       body,
-      createdAt,
       views,
       likes,
       ...(quoteCount != null ? { quoteCount } : {}),
@@ -26,25 +25,33 @@ for (const row of recent) {
   });
 }
 for (const item of catalog) {
-  const id = item.launch.id;
-  if (!samples[id] && !early[id]) continue;
-  const byId = new Map(item.quotes.map((q) => [q.id, q]));
+  const { id, handle } = item.launch;
+  const source = originals[id];
+  const posted = postMillis(id);
+  if (source?.postedAt != null && source.postedAt !== Math.floor(posted / 1000))
+    throw Error("Source timestamp disagrees with X post " + id);
+  item.launch.createdAt = new Date(posted).toISOString();
   item.avatars ??= Object.create(null);
+  // Prefer the author of this exact post. Archived profile fallbacks are
+  // marked separately in the audit because handles can change.
+  if (source?.avatar) item.avatars[handle] = source.avatar;
+  const byId = new Map(item.quotes.map((q) => [q.id, q]));
   item.checks = Object.create(null);
   for (const { avatar, disclosure, bioChecked, parentCheck, ...q } of [...(samples[id] || []), ...(early[id] || [])]) {
     if (avatar) item.avatars[q.handle] = avatar;
     item.checks[q.id] = { disclosure, bioChecked, parentCheck };
-    const delay = Math.floor((postMillis(q.id) - postMillis(id)) / 1000);
-    byId.set(q.id, { ...q, quotedId: id, delay });
+    byId.set(q.id, { ...q, quotedId: id });
   }
   // Apply the creator limit after combining the archive and the newer sample.
   const seen = new Set();
   item.quotes = [];
-  for (const quote of [...byId.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const quote of [...byId.values()].sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)))) {
+    const delay = elapsedSeconds(quote.id, id);
+    if (delay < 0 || quote.quotedId !== id) throw Error("Invalid quote " + quote.id + " for " + id);
     const handle = quote.handle.toLowerCase();
     if (seen.has(handle) || handle === item.launch.handle.toLowerCase()) continue;
     seen.add(handle);
-    item.quotes.push(quote);
+    item.quotes.push({ ...quote, delay });
     if (seen.size === 25) break;
   }
   // Counts and affiliations describe only posts visible in the selected replay.

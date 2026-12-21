@@ -1,6 +1,7 @@
 import { organizations } from "./organizations.mjs";
 import { roleSources } from "./roles.mjs";
 import { postMedia } from "../lib/media.mjs";
+import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
 
 // Public links only. Ignore model-written handles, metrics, relationship claims and timestamps.
 export function postLink(value) {
@@ -13,7 +14,7 @@ export function postLink(value) {
   );
 }
 export function launchWindow(id, minutes = 25) {
-  const start = Number(BigInt(id) >> 22n) + 1288834974657;
+  const start = postMillis(id);
   const end = start + minutes * 60000;
   const query = `quoted_tweet_id:${id} since_time:${Math.floor(start / 1000)} until_time:${Math.floor(end / 1000) + 1}`;
   return {
@@ -230,7 +231,6 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
     typeof t.text === "string";
   if (!valid(launch) || launch.id !== original)
     throw Error("The launch could not be verified. Check its URL or try again later.");
-  const when = (id) => Number(BigInt(id) >> 22n) + 1288834974657;
   const record = (t) => ({
     id: t.id,
     handle: t.author.screen_name,
@@ -262,7 +262,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
         t.quote?.id !== original || t.replying_to_status || t.retweet ||
         (launch.author.id && t.author.id === launch.author.id) ||
         t.author.screen_name.toLowerCase() === root.handle.toLowerCase() ||
-        when(id) < when(original)
+        postMillis(id) < postMillis(original)
       ) {
         rejected.push(id);
         continue;
@@ -272,7 +272,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
       quotes.push({
         ...record(t),
         quotedId: original,
-        delay: Math.floor((when(id) - when(original)) / 1000),
+        delay: elapsedSeconds(id, original),
         views: metric(t.views),
         likes: metric(t.likes),
         followers: metric(t.author.followers),
@@ -294,7 +294,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
     launch: {
       ...root,
       title: root.name + " on X",
-      createdAt: new Date(when(original)).toISOString(),
+      createdAt: new Date(postMillis(original)).toISOString(),
       views: launch.views,
       likes: launch.likes,
       quoteCount: launch.quotes,

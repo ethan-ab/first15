@@ -31,7 +31,7 @@ Open [Quote replay](https://ethan-ab.github.io/first15/#replays) for sampled lau
 
 The December 21, 2026 collection used up to two pages from [AnyAPI's X quote endpoint](https://getanyapi.com/api/twitter/quotes) per sampled launch, prioritizing high-view posts. We sorted by publication time, excluded the launch account and selected the earliest returned post per creator for up to 25 accounts. Earlier posts can fall outside those pages. The [Treg replay](https://ethan-ab.github.io/first15/#replay/2134967586010054736) applies the same limit after merging its 18 archived quotes with the new sample.
 
-For samples that started at least a day late, we searched public X posts from the first 25 minutes, using shorter windows for busy launches. When those searches returned no candidates, we widened the window to the first day. We checked each new post and its quoted launch ID with FxTwitter before combining the results with the original sample. The [Claude widgets replay](https://ethan-ab.github.io/first15/#replay/2132534213522149429) includes 25 creators from the first two minutes.
+We searched public X posts for launches whose samples started at least a day late, then revisited busy launches with shorter gaps and some without a sample. We searched the first 25 minutes, narrowing the window for busy launches and widening it to the first day for some empty searches. We checked each new post and its quoted launch ID with FxTwitter before combining the results with the original sample. The [Claude widgets replay](https://ethan-ab.github.io/first15/#replay/2132534213522149429) includes 25 creators from the first two minutes. The [DeepMind replay](https://ethan-ab.github.io/first15/#replay/2130347348953845824) includes 25 in the first nine minutes.
 
 The replay tracks **quote posts**. Replies are a separate metric. The striped interval marks the time before the earliest sampled quote. A gap can mean missing data. Neither search nor a limited page of results establishes the first 25 creators on X. Reported totals can change and include posts outside the sample.
 
@@ -42,6 +42,12 @@ Open **Creators → Affiliations** in a replay to isolate public statements when
 The separate local JSON import keeps files on your device. The [offline demo](https://github.com/ethan-ab/first15/releases/latest/download/First15.html) uses fictional test data.
 
 ## Data sources and coverage
+
+[Download the full launch audit](https://ethan-ab.github.io/first15/launch-audit.csv). Each row links to the original X post and the earliest sampled quote, if available. It lists the timestamp source, account image, sample size and verified quote count. The audit covers the published library. Quotes added in your browser stay in that tab.
+
+The launch time is the publication time of the linked X announcement. A product can ship on a different date. Each build derives UTC times from X post IDs and checks them against the saved original-post timestamps where available. Delays use whole seconds elapsed between the two millisecond timestamps. Open a post to see UTC and local time. If the first sample starts more than 25 minutes after the announcement, **Find earlier quotes** lets you look for missing posts.
+
+Launch images come from the original author’s X profile, including personal accounts for founder-led launches. When the original is unavailable, the library can use a saved profile image or an account lookup via Unavatar with generated fallbacks disabled. An account's image and handle can change.
 
 The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. The main view compares each action with the other launches in the three-month window that report that action. Earlier entries use the full library. Metric capture times differ. A video length filter only includes known durations.
 

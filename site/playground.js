@@ -209,13 +209,17 @@ function setupPlayer(item, url, canRetry = true) {
   toggle.onclick = () => player.paused ? play() : player.pause();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play();
 }
+function launchAvatar(item) {
+  const src = item.avatars?.[item.launch.handle];
+  return src ? `<img class="launchAvatar" src="${escapeHtml(src)}" width="20" height="20" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "";
+}
 function card(item) {
   const { launch: l, quotes } = item;
   const count = disclosureCount(item);
   const badge = count ? count + (count === 1 ? " affiliation" : " affiliations") : "Replay";
   return `<a href="#launch/${l.id}" class="launchCard">
  ${thumbnail(item)}<h2>${escapeHtml(l.title)}</h2>
- <div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">' + badge + '</span>' : ""}</div>
+ <div class="byline">${launchAvatar(item)}@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">' + badge + '</span>' : ""}</div>
  <div class="numbers">${compact.format(l.views)} views <span>·</span> ${l.quoteCount != null ? number(l.quoteCount) + " quotes <span>·</span> " : ""}${compact.format(l.likes)} likes</div></a>`;
 }
 function updateLibrary(reset = true) {
@@ -275,7 +279,7 @@ function library() {
  <div id="cards"></div>
  <div id="pager"><button class="boxed" id="prev">← Previous</button><span id="pageNo"></span><button class="boxed" id="next">Next →</button></div>
  <div id="empty" hidden>No matches. <button class="boxed" id="clear">Reset filters</button></div>
- <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Replays show sampled quotes and may miss earlier posts.</footer>`;
+ <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Replays show sampled quotes and may miss earlier posts. <a href="./launch-audit.csv" download>Download the launch audit (CSV)</a></footer>`;
   el("#period").value = period;
   el("#sort").value = order;
   installPickers(active.signal);
@@ -401,7 +405,7 @@ function breakdown(item) {
   el(".library").classList.add("breakdown");
   el(".library").innerHTML = `<a href="#library" class="back">← All launches</a>
  <div class="feature">${launchMedia(item, video)}
- <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
+ <div><div class="byline">${launchAvatar(item)}@${l.handle} · ${utcLabel(Date.parse(l.createdAt))} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${coverage.count} · ${coverage.late ? coverage.timing + ". Earlier activity unknown." : early + " in the first 25 minutes (" + earlyChecked + " verified)"}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
@@ -470,6 +474,13 @@ function route() {
       );
     if (item?.added)
       el(".meta").insertAdjacentHTML("beforeend", `<span>${item.added} added in this tab</span>`);
+    const late = el(".sampleTiming.late");
+    if (item && late) {
+      const find = document.createElement("button");
+      find.textContent = "Find earlier quotes";
+      find.onclick = () => importPanel(`https://x.com/${item.launch.handle}/status/${id}`, item);
+      late.append(find);
+    }
     const pending = drafts.get(item?.launch.id || "new");
     if (pending?.remaining && pending.original === report.launch.id && (item || report.checked)) {
       const resume = document.createElement("button");
@@ -496,6 +507,7 @@ host.addEventListener(
   (event) => {
     const img = event.target;
     if (img.tagName !== "IMG") return;
+    if (img.classList.contains("launchAvatar")) return img.remove();
     if (img.parentElement?.classList.contains("frame") && img.nextElementSibling?.content)
       img.replaceWith(img.nextElementSibling.content);
   },
