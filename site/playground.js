@@ -100,11 +100,39 @@ const sources = {
   doomers: '<a href="https://doomers.ai/launches" ' + external + ">Doomers AI ↗</a>",
   animatiq: '<a href="https://animatiq.ai/launch-directory" ' + external + ">animatiQ ↗</a>",
 };
+const isGif = (item) => item.video?.includes("/tweet_video/");
 function thumbnail(item) {
   const inner = item.poster
     ? `<img alt="" loading="lazy" decoding="async" data-author="@${item.launch.handle}" referrerpolicy="no-referrer" src="${item.poster}">`
     : `<div class="statThumb"><strong>${compact.format(item.launch.views)}</strong>post views on X</div>`;
-  return `<div class="frame">${inner}${item.seconds ? `<span class="runtime">${runtime(item.seconds)}</span>` : ""}</div>`;
+  const badge = isGif(item) ? "GIF" : item.seconds ? runtime(item.seconds) : "";
+  return `<div class="frame">${inner}${badge ? `<span class="runtime">${badge}</span>` : ""}</div>`;
+}
+function launchLink(item, url) {
+  return `<a class="watch" href="${url}" ${external} aria-label="View launch on ${item.slug ? "Kuchi" : "X"}">${thumbnail(item)}${item.seconds || item.video ? "<span>▶</span>" : ""}</a>`;
+}
+function launchMedia(item, url) {
+  if (!item.video) return launchLink(item, url);
+  const attrs = `class="launchVideo" playsinline poster="${item.poster}" src="${item.video}"`;
+  if (!isGif(item))
+    return `<video ${attrs} controls preload="metadata" aria-label="${escapeHtml(item.launch.title)}"></video>`;
+  return `<button class="gifToggle" aria-label="Play animation">
+    <video ${attrs} muted loop preload="none" aria-hidden="true"></video><span class="runtime">GIF</span>
+  </button>`;
+}
+function setupPlayer(item, url) {
+  const player = el(".launchVideo");
+  if (!player) return;
+  const toggle = el(".gifToggle");
+  player.onerror = () => {
+    (toggle || player).outerHTML = launchLink(item, url);
+  };
+  if (!toggle) return;
+  const play = () => player.play().catch(() => {}); // Autoplay may require a user gesture.
+  player.onplay = () => toggle.setAttribute("aria-label", "Pause animation");
+  player.onpause = () => toggle.setAttribute("aria-label", "Play animation");
+  toggle.onclick = () => player.paused ? play() : player.pause();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play();
 }
 function card(item) {
   const { launch: l, quotes } = item;
@@ -281,7 +309,7 @@ function breakdown(item) {
   const video = slug ? archive + "/" + slug : x;
   el(".library").classList.add("breakdown");
   el(".library").innerHTML = `<a href="#library" class="back">← All launches</a>
- <div class="feature"><a class="watch" href="${video}" ${external} aria-label="View launch on ${slug ? "Kuchi" : "X"}">${thumbnail(item)}${item.seconds ? "<span>▶</span>" : ""}</a>
+ <div class="feature">${launchMedia(item, video)}
  <div><div class="byline">@${l.handle} · ${dateLabel(l.createdAt)} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${early} of ${quotes.length} sampled quotes in the first 25 minutes${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
@@ -296,6 +324,7 @@ function breakdown(item) {
  ${rows.map(benchmark).join("")}
  <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X preview via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
   el("#discover").onclick = () => importPanel(x);
+  setupPlayer(item, video);
 }
 function frame() {
   host.innerHTML = `<header class="top"><a href="#library">${blank.querySelector(".brand").outerHTML}</a><div class="actions">${actions}</div></header>

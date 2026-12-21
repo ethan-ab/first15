@@ -264,6 +264,39 @@ footer a {
   gap: 4%;
   margin: 24px 0 44px;
 }
+.gifToggle {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+}
+.gifToggle .runtime {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  left: 10px;
+  right: auto;
+  padding: 4px 8px;
+}
+.gifToggle .runtime::before {
+  content: "";
+  width: 8px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.gifToggle[aria-label="Pause animation"] .runtime::before {
+  clip-path: none;
+  background: linear-gradient(to right, currentColor 35%, transparent 35% 65%, currentColor 65%);
+}
+.launchVideo {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #08090a;
+}
 .watch {
   display: flex;
   position: relative;
