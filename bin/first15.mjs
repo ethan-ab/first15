@@ -97,6 +97,8 @@ async function run() {
     ? await fetchLaunch(id, { token: process.env.X_BEARER_TOKEN, maxPages, quotePages: values["quote-pages"] })
     : await load(cmd === "demo" ? new URL("../examples/demo.json", import.meta.url) : input);
   const data = normalize(raw);
+  if (live && !values["quote-pages"] && !data.quotes.length)
+    console.warn("No direct quotes found in the launch window. Earlier activity is unknown.");
   if (raw.demo === true) data.demo = true;
   const html = render(data, values.avatars);
   const opts = { flag: values.force ? "w" : "wx", mode: 0o600 };

@@ -47,12 +47,16 @@ export function extendReplay(base, result) {
       base.launch.handle.toLowerCase() !== result.launch.handle.toLowerCase())
     throw Error("The verified launch author has changed. Check the original post.");
   const posts = new Map(base.quotes.map((q) => [q.id, q]));
+  const checks = { ...base.checks };
   for (const q of result.quotes) {
     if (q.quotedId !== base.launch.id) throw Error("Quote belongs to another launch.");
-    if (!posts.has(q.id)) posts.set(q.id, q);
+    if (posts.has(q.id)) continue;
+    posts.set(q.id, q);
+    if (result.checks?.[q.id]) checks[q.id] = result.checks[q.id];
   }
   return {
     ...base,
+    checks,
     added: (base.added || 0) + posts.size - base.quotes.length,
     avatars: { ...base.avatars, ...result.avatars },
     poster: result.poster || base.poster,
@@ -247,6 +251,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
   photo(launch);
   const quotes = [],
     rejected = [];
+  const checks = Object.create(null);
   for (const id of ids) {
     progress(quotes.length + rejected.length + 1, ids.length);
     try {
@@ -263,6 +268,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
         continue;
       }
       const metric = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : null);
+      checks[id] = { parentCheck: "direct", bioChecked: !!t.author.description?.trim() };
       quotes.push({
         ...record(t),
         quotedId: original,
@@ -296,6 +302,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
     quotes,
     avatars,
     rejected,
+    checks,
     checked: true,
     company: target,
   };

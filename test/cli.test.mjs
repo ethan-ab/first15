@@ -72,11 +72,12 @@ test("malformed URLs and unbounded collection fail before X requests", (t) => {
   for (const args of [
     ["https://example.com/a/status/123"],
     ["https://x.com/a/status/123", "--max-pages", "51"],
+    ["local.json", "--quote-pages"],
     ["https://x.com/a/status/123"],
   ]) {
     const result = run("analyze", ...args);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /Expected|--max-pages|token required/);
+    assert.match(result.stderr, /Expected|--max-pages|--quote-pages|token required/);
   }
 });
 test("report with no quotes preserves original aggregate metrics", () => {

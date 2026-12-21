@@ -167,6 +167,11 @@ test("verify the original and parent, reject self-quotes, keep missing counts an
   assert.equal(report.quotes.length, 1);
   assert.equal(report.quotes[0].views, null);
   assert.equal(report.quotes[0].delay, 875);
+  assert.equal(report.checks[later].parentCheck, "direct");
+  for (const extra of [{ replying_to_status: id }, { retweet: root }]) {
+    await assert.rejects(verifyLinks(id, [later], async (key) =>
+      key === id ? root : { ...q, ...extra }), /No direct quotes/);
+  }
   assert.deepEqual(report.rejected, [unrelated, own]);
   assert.equal(Object.keys(report.avatars).length, 0);
   await assert.rejects(

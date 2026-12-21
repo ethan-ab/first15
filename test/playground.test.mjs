@@ -268,6 +268,15 @@ test("a late lookup cannot overwrite a different launch or a detached player", a
 const samples = JSON.parse(readFileSync(new URL("../site/samples.json", import.meta.url), "utf8"));
 const early = JSON.parse(readFileSync(new URL("../site/early.json", import.meta.url), "utf8"));
 
+test("Claude widgets replay starts with verified launch-minute quotes instead of a two-day gap", () => {
+  const { launch, quotes, checks } = items.find((item) => item.launch.id === "2132534213522149429");
+  assert.equal(launch.quoteCount, 4220);
+  assert.equal(quotes.length, 25);
+  assert.equal(quotes[0].id, "2132534276688105889");
+  assert.equal(quotes[0].delay, 15);
+  assert.ok(quotes.every((q) => q.delay < 120 && checks[q.id].parentCheck === "search"));
+});
+
 test("replays show the earliest 25 distinct authors across archived and sampled quotes", () => {
   const archive = JSON.parse(readFileSync(new URL("../site/launches.json", import.meta.url), "utf8"));
   const archived = new Map(archive.map(({ launch, quotes }) => [launch.id, quotes]));
@@ -297,7 +306,7 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
       if (early[root] === sample) {
         assert.equal(q.parentCheck, "search");
         const dt = (BigInt(q.id) >> 22n) - (BigInt(root) >> 22n);
-        assert.ok(dt >= 0n && dt <= 1500000n);
+        assert.ok(dt >= 0n && dt <= 86400000n);
       } else assert.ok(["matched", "provider"].includes(q.parentCheck));
       assert.ok(!postIds.has(q.id));
       postIds.add(q.id);

@@ -1,8 +1,28 @@
 function quoteSource(parentCheck) {
+  if (parentCheck === "direct") return "Direct quote checked via FxTwitter";
   if (parentCheck === "search") return "X search · direct quote checked via FxTwitter";
   if (parentCheck === "matched") return "AnyAPI · author and quoted post matched via FxTwitter";
   if (parentCheck === "provider") return "AnyAPI only";
   return "";
+}
+
+function shortTime(s) {
+  if (!s) return "0";
+  if (s >= 86400) return (s / 86400).toFixed(1) + "d";
+  if (s >= 36000 || s % 3600 === 0) return Math.round(s / 3600) + "h";
+  if (s < 60) return s + "s";
+  if (s < 600 && s % 60) return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  return Math.round(s / 60) + "m";
+}
+
+function timelineBins(quotes, duration) {
+  const bins = Array.from({ length: 40 }, () => ({ count: 0 }));
+  for (const { delay } of quotes) {
+    const bin = bins[Math.min(39, Math.floor(delay * 40 / duration))];
+    bin.count++;
+    bin.first ??= delay;
+  }
+  return bins.filter((bin) => bin.count);
 }
 
 function sampleCoverage(launch, quotes) {
@@ -15,7 +35,9 @@ function sampleCoverage(launch, quotes) {
   const first = quotes[0].delay;
   const hours = Math.floor(first / 3600);
   const minutes = Math.floor(first % 3600 / 60);
-  const elapsed = hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${first % 60}s` : first + "s";
+  const elapsed = hours >= 24
+    ? `${Math.floor(hours / 24)}d ${hours % 24}h ${minutes}m`
+    : hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${first % 60}s` : first + "s";
   const timing = "Earliest sampled quote +" + elapsed;
   return { count, timing, late: first > 1500 };
 }
@@ -102,6 +124,7 @@ function installPickers(signal) {
 function mountReport({
   launch,
   quotes,
+  replies,
   demo,
   avatars = {},
   checks = {},
@@ -158,16 +181,7 @@ function mountReport({
     "+" +
     (s >= 3600 ? Math.floor(s / 3600) + ":" : "") +
     [Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
-  const short = (s) =>
-    s === 0
-      ? "0"
-      : s >= 86400
-        ? (s / 86400).toFixed(1) + "d"
-        : s >= 36000 || s % 3600 === 0
-          ? Math.round(s / 3600) + "h"
-          : s >= 60
-            ? Math.round(s / 60) + "m"
-            : s + "s";
+  const short = shortTime;
   const link = (q) => "https://x.com/" + q.handle + "/status/" + q.id;
   const missingPhotos = new Set();
   document.addEventListener("error", ({ target }) => {
@@ -191,6 +205,8 @@ function mountReport({
     ? esc(title)
     : `<a href="${link(launch)}" target="_blank" rel="noopener">${esc(title)} ${icon("external")}</a>`;
   const date = Date.parse(launch.createdAt);
+  const coverage = sampleCoverage(launch, quotes);
+  const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
     icon("x") +
     "@" +
@@ -198,21 +214,19 @@ function mountReport({
     (Number.isFinite(date)
       ? " · " + new Date(date).toISOString().slice(0, 16).replace("T", " ") + " UTC"
       : "") +
-    (demo ? " · Fictional demo" : "");
-  const coverage = sampleCoverage(launch, quotes);
-  if (!demo) {
-    $(".meta").innerHTML += `<span>· ${coverage.count}</span>`;
-    if (quotes.length) $(".meta").innerHTML +=
-      `<span class="sampleTiming${coverage.late ? " late" : ""}">${coverage.timing}${coverage.late ? " · Earlier activity unknown" : ""}</span>`;
-  }
+    (demo ? " · Fictional demo" : `<span>${coverage.count}</span>`) +
+    (!demo && quotes.length
+      ? `<span class="sampleTiming${coverage.late ? " late" : ""}">${coverage.timing}${coverage.late ? " · Earlier activity unknown" : ""}${verified ? " · " + verified + " verified" : ""}</span>`
+      : "");
   const key = (q) => q.handle.toLowerCase();
   const launchStats = [
-    ["views", "Post views"],
-    ["likes", "Post likes"],
-    ["quoteCount", "Reported quotes"],
+    [launch.views, "Post views"],
+    [launch.likes, "Post likes"],
+    [launch.quoteCount, "Reported quotes"],
+    [replies, "Reported replies"],
   ]
-    .filter(([field]) => Number.isSafeInteger(launch[field]))
-    .map(([field, label]) => `<div><small>${label}</small>${fmt(launch[field])}</div>`)
+    .filter(([value]) => Number.isSafeInteger(value))
+    .map(([value, label]) => `<div><small>${label}</small>${fmt(value)}</div>`)
     .join("");
   const originalPost = `<div class="original">${profile(launch)}<p>${esc(launch.body)}</p>
    ${launchStats ? '<div class="figures">' + launchStats + "</div>" : ""}
@@ -406,7 +420,7 @@ function mountReport({
   });
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
-<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. Replies are excluded. Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Each portrait represents a post, and size reflects its views.</p>
+<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This timeline tracks quotes. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Each portrait represents a post, and size reflects its views.</p>
 <p>The rings estimate time after launch. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts.</p>
 <p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
 <p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
@@ -556,20 +570,15 @@ function mountReport({
   viewport.onlostpointercapture = () => (viewport.onpointermove = null);
   function renderTimeline() {
     const first = quotes[0]?.delay;
-    $("#events").innerHTML = "";
-    if (first > 0 && !demo) {
-      $("#events").innerHTML = `<div class="coverageGap" style="width:${100 * first / duration}%" aria-hidden="true"></div>`;
-      $("#track input").setAttribute("aria-description", coverage.timing + ". Earlier activity unknown.");
-    }
-    const bins = Array(40).fill(0);
-    for (const q of quotes) bins[Math.min(39, Math.floor((q.delay * 40) / duration))]++;
-    const peak = Math.max(1, ...bins);
-    $("#events").innerHTML += bins
-      .map((n, i) =>
-        n
-          ? `<span style="left:${Math.max((i + 0.5) * 2.5, 100 * first / duration)}%;height:${4 + (28 * n) / peak}px" data-time="${Math.max(first, ((i + 0.5) * duration) / 40)}"></span>`
-          : "",
-      )
+    const gap = first > 0 && !demo
+      ? `<div class="coverageGap" style="width:${100 * first / duration}%" aria-hidden="true"></div>`
+      : "";
+    if (gap) range.setAttribute("aria-description", coverage.timing + ". Earlier activity unknown.");
+    const bins = timelineBins(quotes, duration);
+    const peak = Math.max(1, ...bins.map((bin) => bin.count));
+    $("#events").innerHTML = gap + bins
+      .map(({ count, first }) =>
+        `<span style="left:${100 * first / duration}%;height:${4 + (28 * count) / peak}px" data-time="${first}"></span>`)
       .join("");
     $("#ticks").innerHTML = Array.from(
       { length: 6 },

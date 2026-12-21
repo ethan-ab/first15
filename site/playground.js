@@ -378,7 +378,10 @@ function breakdown(item) {
   const provider = checks.filter((c) => c.parentCheck === "provider").length;
   const searched = checks.filter((c) => c.parentCheck === "search").length;
   const earlyChecked = item.quotes.filter((q) => q.delay <= 1500 &&
-    (["matched", "search"].includes(item.checks?.[q.id]?.parentCheck) || (item.added && !item.checks?.[q.id]))).length;
+    ["matched", "search", "direct"].includes(item.checks?.[q.id]?.parentCheck)).length;
+  const source = provider || matched
+    ? `<a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X`
+    : searched ? "X search via FxTwitter" : "X";
   const provenance = [
     searched && `${searched} from X search verified via FxTwitter`,
     matched && `${matched} cross-checked via FxTwitter`,
@@ -410,7 +413,7 @@ function breakdown(item) {
  <p class="context">#${number(focus.rank)} of ${number(focus.count)} by ${kind} per view${recent(item) ? " in the three-month sample" : ""}.</p>
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White line = median</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
- <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via <a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use Grok to look for direct quote links."}</footer></div>`;
+ <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via ${source}. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use X search or Grok to look for direct quote links."}</footer></div>`;
   el("#discover").onclick = () => importPanel(x, item);
   setupPlayer(item, video);
 }
@@ -460,10 +463,10 @@ function route() {
       paragraph.insertAdjacentHTML("afterend", launchMedia(report, url));
       setupPlayer(report, url);
     });
-    if (!item && report.checked)
+    if (!item && report.checked && report.rejected.length)
       el(".meta").insertAdjacentHTML(
         "beforeend",
-        `<span>${report.quotes.length} verified${report.rejected.length ? " · " + report.rejected.length + " skipped" : ""}</span>`,
+        `<span>${report.rejected.length} skipped</span>`,
       );
     if (item?.added)
       el(".meta").insertAdjacentHTML("beforeend", `<span>${item.added} added in this tab</span>`);
@@ -530,8 +533,11 @@ function importPanel(startUrl = "", base = null) {
  </div>
  <a id="sampleReplay" hidden></a>
  <div id="discovery">
- <a id="earlySearch" class="spec" ${external}>Search the first 25 minutes on X ↗</a>
- <p>${adding ? "Keep the " + base.quotes.length + " posts in this replay and add new quotes in this tab." : "Find up to 25 early quotes. Paste the prompt in Grok, then bring its answer back here."}</p>
+ <div class="searchWindows">Search X
+ <a id="shortSearch" ${external}>First 2m ↗</a>
+ <a id="earlySearch" ${external}>First 25m ↗</a>
+ <a id="daySearch" ${external}>First day ↗</a></div>
+ <p>${adding ? "Keep the " + base.quotes.length + " existing posts and add new quotes in this tab." : "Paste direct quote links from X or use the Grok prompt to find up to 25 early creators."}</p>
  <button id="preview" aria-expanded="false" aria-controls="prompt">Preview prompt</button>
  <pre id="prompt" hidden></pre>
  <p id="copyStatus" role="status" hidden>Copy the selected prompt manually, then <a href="https://grok.com/" id="manualGrok" ${external}>open Grok ↗</a>.</p>
@@ -766,10 +772,12 @@ function importPanel(startUrl = "", base = null) {
     el("#commandBox").hidden = !post;
     el("#copyCmd").textContent = "Copy command";
     if (!post) return;
-    const window = launchWindow(post.id);
-    el("#earlySearch").href = window.url;
+    const { start, end, url } = launchWindow(post.id);
+    el("#shortSearch").href = launchWindow(post.id, 2).url;
+    el("#earlySearch").href = url;
+    el("#daySearch").href = launchWindow(post.id, 1440).url;
     el("#prompt").textContent =
-      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${window.start} to ${window.end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
+      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${start} to ${end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
     if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =
       "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/heads/main first15 analyze " +

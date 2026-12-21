@@ -1313,6 +1313,11 @@ td:nth-child(5) {
 .meta {
   flex-wrap: wrap;
 }
+@media (min-width: 631px) {
+  .meta > span:not(.sampleTiming)::before {
+    content: "· ";
+  }
+}
 .stats {
   flex-shrink: 0;
 }
@@ -1361,6 +1366,9 @@ td:nth-child(5) {
     display: inline-block;
     margin-right: 4px;
     vertical-align: middle;
+  }
+  .meta > span {
+    flex-basis: 100%;
   }
   .summary h1 {
     font-size: 19px;
