@@ -49,7 +49,7 @@ The launch time is the publication time of the linked X announcement. A product 
 
 Launch images come from the original author’s X profile, including personal accounts for founder-led launches. When the original is unavailable, the library can use a saved profile image or an account lookup via Unavatar with generated fallbacks disabled. An account's image and handle can change.
 
-The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. The main view compares each action with the other launches in the three-month window that report that action. Earlier entries use the full library. Metric capture times differ. A video length filter only includes known durations.
+The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. Views, likes, quotes, reposts, replies and bookmarks are read from X by post ID through FxTwitter, and each launch records when that happened. Posts that are no longer available keep their last known counts, are marked accordingly and stay out of the rankings. The main view compares each action with the other launches in the three-month window. Earlier entries use the full library. Counts keep growing after capture, and older posts have had more time to collect them. A video length filter only includes known durations.
 
 Open [Videos](https://ethan-ab.github.io/first15/#videos) for launches with a direct X MP4. Cards load only previews. Open a launch for playback and use **All dates** to include older videos. GIFs appear in the full library and loop silently unless you prefer reduced motion. Tap an animation to pause or resume it.
 
@@ -73,7 +73,7 @@ Open the resulting HTML file. Use the timeline to replay the launch, click a por
 
 - Earlier posts sit closer to the center. The time scale expands the early minutes and adjusts positions to reduce collisions. Click a post for the exact delay.
 - The map draws the first 100 posts. The feed loads more in groups of 100. Totals and CSV cover the full selection. Several posts can belong to one creator.
-- Saved creators and notes are scoped to a launch in the current browser. Storage availability for local files varies. Export the Saved CSV to keep notes. Unbookmarking retains the note locally.
+- Saved creators and notes are scoped to a launch in the current browser. Storage availability for local files varies. Each save records its date. Creators saved before dates were recorded have none. Export the Saved CSV to keep notes, save dates and UTC post times. Unbookmarking retains the note locally.
 
 ### Use your own data
 

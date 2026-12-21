@@ -8,12 +8,12 @@ const link = (post) => "https://x.com/" + post.handle + "/status/" + post.id;
 export function auditCatalog(catalog, originals) {
   const rows = [[
     "Account", "Original X post", "Posted UTC", "Timestamp source", "Account image", "Image source",
-    "Reported quotes", "Sampled quotes", "Direct quotes verified", "Sampled within 25 minutes",
+    "Bookmarks", "Metrics captured UTC", "Reported quotes", "Sampled quotes", "Direct quotes verified", "Sampled within 25 minutes",
     "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
-  for (const { launch, quotes, checks, avatars } of catalog) {
+  for (const { launch, quotes, checks, avatars, bookmarks, capturedAt } of catalog) {
     const { id, handle } = launch;
     const source = originals[id];
     if (launches.has(id) || launch.createdAt !== iso(id) ||
@@ -36,7 +36,7 @@ export function auditCatalog(catalog, originals) {
     rows.push([
       handle, link(launch), launch.createdAt, source?.postedAt != null ? "Post ID and FxTwitter" : "Post ID only",
       avatars?.[handle] || "", !avatars?.[handle] ? "" : source?.profileOnly || !source?.postedAt ? "Account profile" : "Original post",
-      launch.quoteCount ?? "", quotes.length, verified, early,
+      bookmarks ?? "", capturedAt || "Unknown", launch.quoteCount ?? "", quotes.length, verified, early,
       first ? link(first) : "", first ? iso(first.id) : "", first?.delay ?? "",
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);

@@ -897,6 +897,10 @@ dialog:has(#detailTitle.profile) {
   color: #afb4bd;
   line-height: 1.55;
 }
+.savedDate {
+  display: block;
+  margin-top: 6px;
+}
 .affLabel {
   margin: 6px 0 0;
   white-space: normal;

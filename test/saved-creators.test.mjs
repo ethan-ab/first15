@@ -29,6 +29,7 @@ test("saving in a smaller snapshot preserves absent creators without counting or
       addEventListener(type, cb) { if (type === "click") clicks.push(cb); },
       createElement: () => ({ click() {} }),
     },
+    window: { addEventListener() {} },
     AbortController, Blob, clearInterval, setTimeout() {},
     URL: { createObjectURL(blob) { download = blob; } },
     ResizeObserver: class { observe() {} },

@@ -119,6 +119,10 @@ const sources = {
   doomers: '<a href="https://doomers.ai/launches" ' + external + ">Doomers AI ↗</a>",
   animatiq: '<a href="https://animatiq.ai/launch-directory" ' + external + ">animatiQ ↗</a>",
 };
+function captureText({ capturedAt, snapshot }) {
+  if (capturedAt) return `Metrics from ${sources.fx}, captured ${dateLabel(capturedAt)}`;
+  return snapshot ? "Metrics captured " + dateLabel(snapshot) : "Older metrics, capture date unknown";
+}
 const isGif = (item) => item.video?.includes("/tweet_video/");
 function thumbnail(item) {
   const excerpt = item.launch.body?.replace(/https?:\/\/\S+/g, "").trim() || item.launch.title;
@@ -293,7 +297,7 @@ function library() {
  <div id="cards"></div>
  <div id="pager"><button class="boxed" id="prev">← Previous</button><span id="pageNo"></span><button class="boxed" id="next">Next →</button></div>
  <div id="empty" hidden>No matches. <button class="boxed" id="clear">Reset filters</button></div>
- <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Metrics reflect individual snapshots. Replays show sampled quotes and may miss earlier posts. <a href="./launch-audit.csv" download>Download the launch audit (CSV)</a></footer>`;
+ <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Open a launch to see when its metrics were captured. Replays show sampled quotes and may miss earlier posts. <a href="./launch-audit.csv" download>Download the launch audit (CSV)</a></footer>`;
   el("#period").value = period;
   el("#sort").value = order;
   installPickers(active.signal);
@@ -358,7 +362,9 @@ const metrics = [
   ["Likes", (s) => s.launch.likes],
   ["Bookmarks", (s) => s.bookmarks],
 ];
-const benchmarkGroups = [gallery.filter(recent), gallery];
+// Counts keep growing. Rank only launches with a recorded capture time.
+const dated = gallery.filter((s) => s.capturedAt);
+const benchmarkGroups = [dated.filter(recent), dated];
 const rateTables = benchmarkGroups.map((group) =>
   metrics.map(([label, value]) => {
     const sorted = group
@@ -374,14 +380,17 @@ function stats(item) {
     .filter((t) => t.value(item) != null)
     .map(({ label, value, sorted }) => {
       // Adding verified quotes creates a new replay, but the launch snapshot stays the same.
-      const index = sorted.findIndex((r) => r.item.launch.id === item.launch.id);
-      const mid = (sorted.length - 2) / 2;
-      const peer = (i) => sorted[i >= index ? i + 1 : i]?.rate;
-      const median = (peer(Math.floor(mid)) + peer(Math.ceil(mid))) / 2;
-      const rate = sorted[index].rate;
-      const rank = 1 + sorted.filter((r) => r.rate > rate).length;
-      return { label, total: value(item), count: sorted.length, rate, median, rank };
+      const peers = sorted.filter((r) => r.item.launch.id !== item.launch.id);
+      const mid = (peers.length - 1) / 2;
+      const median = (peers[Math.floor(mid)]?.rate + peers[Math.ceil(mid)]?.rate) / 2;
+      const rate = (10000 * value(item)) / item.launch.views;
+      const rank = 1 + peers.filter((r) => r.rate > rate).length;
+      return { label, total: value(item), count: peers.length + 1, rate, median, rank };
     });
+}
+function rankText(item, { label, rank, count }) {
+  if (!item.capturedAt) return "Not ranked. These older counts have no confirmed capture date.";
+  return `#${number(rank)} of ${number(count)} by ${label.toLowerCase()} per view${recent(item) ? " in the three-month sample" : ""}.`;
 }
 const rateText = (n) => (n > 0 && n < 0.1 ? "&lt;0.1" : n.toFixed(1));
 function benchmark({ label, total, rate, median }) {
@@ -429,10 +438,10 @@ function breakdown(item) {
  <a href="${x}" ${external}>Original post ↗</a></div>
  </div></div>
  <div class="bench"><h2>Engagement per 10,000 views</h2>
- <p class="context">#${number(focus.rank)} of ${number(focus.count)} by ${kind} per view${recent(item) ? " in the three-month sample" : ""}.</p>
+ <p class="context">${rankText(item, focus)}</p>
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White line = median</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
- <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${via ? "Retrieved" : "Captured"} ${dateLabel(item.snapshot)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with recorded counts for each action. Collection dates vary. ${quotes.length ? `Sample via ${source}. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use X search or Grok to look for direct quote links."}</footer></div>`;
+ <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${captureText(item)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with a recorded capture date. ${quotes.length ? `Sample via ${source}. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use X search or Grok to look for direct quote links."}</footer></div>`;
   el("#discover").onclick = () => importPanel(x, item);
   setupPlayer(item, video);
 }

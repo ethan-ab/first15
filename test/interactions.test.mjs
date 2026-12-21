@@ -106,6 +106,7 @@ const base = {
   launch: { id: root, handle: "demo", views: 100, likes: 40, createdAt: "2026-12-01" },
   quotes: [{ id: id(2), delay: 10, quotedId: root }],
   checks: { [id(2)]: { parentCheck: "provider" } },
+  capturedAt: "2026-12-21T22:00:00.000Z",
 };
 const more = {
   launch: { id: root, handle: "Demo" },
@@ -150,7 +151,7 @@ test("the library reports the available dates in the selected month, in UTC", ()
 });
 
 test("returning to the breakdown after extending a replay keeps the original benchmarks", () => {
-  const { stats } = libraryHelpers([base, { launch: { ...base.launch, id: id(3), likes: 30 } }]);
+  const { stats } = libraryHelpers([base, { capturedAt: base.capturedAt, launch: { ...base.launch, id: id(3), likes: 30 } }]);
   const [likes] = stats(extendReplay(base, more));
   assert.equal(likes.rank, 1);
   assert.equal(likes.median, 3000);
