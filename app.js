@@ -171,7 +171,6 @@ function mountReport({
   profiles = {},
 }, showLaunchMedia) {
   const events = new AbortController();
-  installPickers(events.signal);
   function listen(type, handler) {
     document.addEventListener(type, handler, { signal: events.signal });
   }
@@ -262,6 +261,15 @@ function mountReport({
   }
   const coverage = sampleCoverage(launch, quotes);
   const mix = repostMix({ launch, quotes, reposts, reposters });
+  if (mix.count) {
+    $(".feedHead h2").firstChild.textContent = "Activity ";
+    const sort = $("#sort");
+    sort.setAttribute("aria-label", "Sort activity");
+    sort.insertAdjacentHTML("afterbegin", '<option value="mixed" selected>Mixed</option><option value="reposts">Reposts first</option>');
+    sort.value = "mixed";
+    $("#player small").textContent = "Quote replay";
+  }
+  installPickers(events.signal);
   const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
     '<span class="sourceHandle">' + icon("x") +
@@ -329,7 +337,7 @@ function mountReport({
   const last = quotes.at(-1)?.delay ?? 0;
   const duration = Math.max(60, Math.ceil(last / 60) * 60);
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
-  const rings = !quotes.length ? [] :
+  const rings = !quotes.length || mix.count ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
     .map((s) => `<button data-jump="${s}">${s === duration ? "All" : short(s)}</button>`)
@@ -349,7 +357,8 @@ function mountReport({
     scene = $("#scene"),
     feed = $("#feed");
   function visible() {
-    const sort = $("#sort").value;
+    const mode = $("#sort").value;
+    const sort = mode === "mixed" || mode === "reposts" ? "views" : mode;
     return quotes
       .filter((q) => q.delay <= seconds)
       .sort((a, b) =>
@@ -468,24 +477,22 @@ function mountReport({
     dialog.scrollTop = 0;
   }
   const repostIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4-4 4 4M6 5v11a3 3 0 0 0 3 3h4M22 15l-4 4-4-4M18 19V8a3 3 0 0 0-3-3h-4"/></svg>';
-  const repostDetails = (quotes.length ? "Blue reposts stay visible while the green quote timeline plays. " : "") + "Individual repost times are unavailable.";
+  const repostDetails = "Repost times are unavailable." + (quotes.length ? " Blue profiles stay visible throughout the quote replay." : "");
   if (mix.count) {
     const bar = $("#mix");
     bar.hidden = false;
-    bar.innerHTML = `<span class="quoteKey">${quotes.length} quote${quotes.length === 1 ? "" : "s"}</span>
+    bar.innerHTML = `<span class="quoteKey"></span>
       <button id="openReposts" aria-haspopup="dialog">${repostIcon}${mix.count} repost${mix.count === 1 ? "" : "s"} <span>of ${fmt(mix.total)}</span> <span aria-hidden="true">›</span></button>
-      <small>${mix.people.length ? "Repost times unavailable" : "Repost counts only"}</small>`;
+      <small>Repost times unavailable</small>`;
     $("#openReposts").onclick = () => showReposts();
     $("#canvas").classList.add("mixed");
     $(".stats div small").textContent = "Quote authors";
   }
   function showReposts(person) {
     const rows = person ? [person] : mix.people;
-    const unknown = mix.count - mix.people.length;
     show(`<h2 id="detailTitle">${person ? "Reposted by" : "Reposts"}</h2>
       <p>${mix.count} of ${fmt(mix.total)} reported reposts shown. ${repostDetails}</p>
       ${mix.people.length ? "<p>Accounts are sampled from X’s public repost list. The order doesn’t indicate who reposted first.</p>" : ""}
-      ${!person && unknown ? `<p>${unknown} blue arrow${unknown === 1 ? " represents a repost" : "s represent reposts"} with no account in this sample.</p>` : ""}
       <div class="repostPeople">${rows.map((p) => `<a href="https://x.com/${p.handle}" target="_blank" rel="noopener noreferrer">${portrait(p)}<span>${esc(p.name)}<small>@${p.handle}</small></span>${icon("external")}</a>`).join("")}</div>
       ${demo ? "" : `<a class="repostSource" href="${link(launch)}/retweets" target="_blank" rel="noopener noreferrer">View reposts on X ${icon("external")}</a>`}`);
   }
@@ -550,8 +557,8 @@ function mountReport({
   });
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
-<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This timeline tracks quotes. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Each portrait represents a post, and size reflects its views.</p>
-<p>The dotted rings estimate quote times. Positions shift slightly to avoid overlap. ${mix.count ? repostDetails + " Quotes take priority in the 25 spots. Blue arrows without portraits represent counts only. The feed, creator stats and CSV cover quotes." : "The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
+<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This timeline tracks quotes. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Larger quote portraits indicate more views.</p>
+<p>${mix.count ? repostDetails + " Quotes take priority in the 25 spots. The mixed feed alternates quotes and reposts. Sorting by time or engagement ranks quotes first. Creator stats and CSV cover quotes only." : "The dotted rings estimate quote times. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
 <p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
 <p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
 <p>Replay covers ${short(duration)} in about 25 seconds at 1×. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
@@ -560,33 +567,24 @@ function mountReport({
     if (i != null)
       document.querySelectorAll('[data-id="' + i + '"]').forEach((el) => el.classList.add("hot"));
   }
-  let feedLimit = 100;
+  let feedLimit = 100, visibleQuotes = 0;
+  const repostRows = mix.people.map((person, i) =>
+    `<article class="repostRow" data-id="r${i}" data-reposter="${i}">
+      <button class="who" aria-label="Reposted by @${person.handle}">${profile(person)}</button>
+      <span class="repostTag">${repostIcon}Reposted</span>
+    </article>`);
   function renderFeed(rows) {
-    $("#results").textContent = rows.length;
-    feed.innerHTML =
-      rows
-        .slice(0, feedLimit)
-        .map(
-          (q) =>
-            '<article data-id="' +
-            q.i +
-            '"><button class="who" data-open="' +
-            q.i +
-            '">' +
-            profile(q) +
-            "</button>" +
-            saveButton(q) +
-            disclosureLabel(q) +
-            "<p>" +
-            excerpt(q) +
-            "</p>" +
-            metrics(q) +
-            "</article>",
-        )
-        .join("") ||
-      (quotes.length
-        ? `<div class="empty">No sampled quotes yet. Earlier activity is unknown.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to ${clock(quotes[0].delay)}</button></div>`
-        : '<div class="empty">No direct quote posts in this snapshot.</div>');
+    visibleQuotes = rows.length;
+    $("#results").textContent = rows.length + mix.count;
+    if (mix.count) $(".quoteKey").textContent = rows.length + (rows.length === 1 ? " quote" : " quotes");
+    const quoteRows = rows.slice(0, feedLimit).map((q) =>
+      `<article data-id="${q.i}"><button class="who" data-open="${q.i}">${profile(q)}</button>` +
+      `${saveButton(q)}${disclosureLabel(q)}<p>${excerpt(q)}</p>${metrics(q)}</article>`);
+    const activity = mix.count ? activityFeed(quoteRows, repostRows, $("#sort").value) : quoteRows;
+    const empty = quotes.length
+      ? `<div class="empty">No sampled quotes yet. Earlier activity is unknown.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to ${clock(quotes[0].delay)}</button></div>`
+      : '<div class="empty">No direct quote posts in this snapshot.</div>';
+    feed.innerHTML = (rows.length ? "" : empty) + activity.join("");
     if (rows.length > feedLimit) {
       const more = document.createElement("button");
       more.className = "boxed more";
@@ -634,13 +632,11 @@ function mountReport({
     }
     const w = scene.clientWidth,
       h = scene.clientHeight;
-    // Reserve the outer ring for the untimed layer. Never give a repost a delay.
-    const scale = mix.count ? 0.70 : 1;
-    const rx = w * scale * 0.424,
-      ry = h * scale * 0.422;
+    const rx = w * 0.424,
+      ry = h * 0.422;
     if (w + "x" + h !== bounds) {
       bounds = w + "x" + h;
-      positions = layoutNodes(quotes.slice(0, 100), duration, w * scale, h * scale);
+      positions = layoutNodes([...quotes.slice(0, 100), ...mix.people], duration, w, h, !!mix.count);
     }
     $(".key").textContent =
       rows.length > 100 ? "First 100 posts · All posts in feed" : mix.count ? "Larger green portraits · More quote views" : "Larger portraits · More views";
@@ -654,22 +650,18 @@ function mountReport({
     };
     let lines = "",
       nodes = "";
-    if (mix.count) {
-      lines = `<ellipse rx="${w * .44}" ry="${h * .44}" fill="none" stroke="#62baff55" />`;
-      for (const [i, point] of repostPositions(mix.count, w, h).entries()) {
-        const person = mix.people[i];
-        const style = `left:calc(50% + ${point.x}px);top:calc(50% + ${point.y}px);--size:${point.size}px`;
-        nodes += person
-          ? `<button class="repostNode" style="${style}" data-reposter="${i}" aria-label="Reposted by @${person.handle}" title="Reposted by @${person.handle}">${portrait(person)}<i>${repostIcon}</i></button>`
-          : `<span class="repostNode countOnly" style="${style}" aria-hidden="true">${repostIcon}</span>`;
-      }
+    function addNode(person, index, repost = false) {
+      const { x, y, size, hideLabel } = positions[repost ? quotes.length + index : index];
+      const id = repost ? "r" + index : index;
+      const type = repost ? " repost" : "";
+      const action = repost ? "data-reposter" : "data-open";
+      const label = repost ? "Reposted by @" + person.handle
+        : `Read @${person.handle}, ${clock(person.delay)}, ${fmt(person.views)} views`;
+      lines += `<path class="wire${type}" data-id="${id}" d="M0 0 L${x} ${y}" />`;
+      nodes += `<button class="node${type}" data-id="${id}" ${action}="${index}" aria-label="${label}" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px);--size:${size}px">${portrait(person)}${repost ? "<i>" + repostIcon + "</i>" : ""}<span ${hideLabel ? "hidden" : ""}>@${person.handle}</span></button>`;
     }
-    for (const q of rows) {
-      if (q.i >= positions.length) continue;
-      const { x, y, size, hideLabel } = positions[q.i];
-      lines += `<path class="wire" data-id="${q.i}" d="M0 0 L${x} ${y}" />`;
-      nodes += `<button class="node" data-id="${q.i}" data-open="${q.i}" aria-label="Read @${q.handle}, ${clock(q.delay)}, ${fmt(q.views)} views" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px);--size:${size}px">${portrait(q)}<span ${hideLabel ? "hidden" : ""}>@${q.handle}</span></button>`;
-    }
+    for (const q of rows) if (q.i < positions.length) addNode(q, q.i);
+    mix.people.forEach((person, i) => addNode(person, i, true));
     scene.innerHTML = `<svg aria-hidden="true"><g transform="translate(${w / 2} ${h / 2})">${rings.map(marker).join("")}${lines}</g></svg>${nodes}
   <button class="node root" style="left:50%;top:50%" title="Original post">${portrait(launch)}<span>@${launch.handle}</span></button>`;
     $(".root").onclick = () => inspect(launch);
@@ -740,7 +732,7 @@ function mountReport({
     document
       .querySelectorAll("[data-time]")
       .forEach((el) => el.classList.toggle("future", Number(el.dataset.time) > seconds));
-    const seen = Number($("#results").textContent);
+    const seen = visibleQuotes;
     if (
       !force &&
       (!seen || quotes[seen - 1].delay <= seconds) &&
@@ -962,7 +954,7 @@ function mountReport({
   if (!quotes.length) {
     $("#player").hidden = true;
     $(".feedHead .picker").hidden = true;
-    $("#results").hidden = true;
+    $("#results").hidden = !mix.count;
     if (mix.count) $(".key").hidden = true;
   }
   renderTimeline();

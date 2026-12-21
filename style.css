@@ -293,33 +293,26 @@ aside {
   font-weight: 450;
 }
 .mixed:has(#windows:not([hidden])) #viewport { top: 50px; }
-.mixed .node:not(.root,.hot) img {
+.mixed .node:not(.root,.hot,.repost) img {
   box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 4px #aee277;
 }
-.mixed .wire:not(.hot) { stroke: #779e5e; }
-.repostNode {
-  position: absolute;
-  translate: -50% -50%;
-  width: var(--size);
-  height: var(--size);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #102539;
-  color: #70baff;
-  box-shadow: 0 0 0 2px #0c0d0e, 0 0 0 3px #70baff;
+.mixed .wire:not(.hot,.repost) { stroke: #779e5e; }
+.mixed .wire.repost { stroke: #437ba9; }
+.mixed .wire.repost.hot { stroke: #70baff; }
+.mixed .node.repost img {
+  box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 4px #70baff;
 }
-button.repostNode:is(:hover, :focus-visible) {
-  transform: scale(1.15);
-  z-index: 1;
+.mixed .node.repost.hot img {
+  box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 5px #a5d6ff;
 }
-.repostNode img, .repostPeople img {
-  width: var(--size, 36px);
-  height: var(--size, 36px);
+.repostPeople img {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   object-fit: cover;
   border-radius: 50%;
 }
-.repostNode i {
+.node.repost i {
   position: absolute;
   right: -5px;
   bottom: -4px;
@@ -332,9 +325,24 @@ button.repostNode:is(:hover, :focus-visible) {
   height: 16px;
   box-shadow: 0 0 0 1px #0c0d0e;
 }
-.repostNode i svg { width: 12px; height: 12px; }
-.repostNode.countOnly { pointer-events: none; }
-.countOnly svg { width: 66%; }
+.node.repost i svg { width: 12px; height: 12px; }
+.repostRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.repostRow.hot { box-shadow: inset 2px 0 #70baff; }
+.repostRow .who { min-width: 0; }
+.repostTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #70baff;
+  font-weight: 550;
+}
+.repostTag svg { width: 17px; height: 17px; }
 .repostPeople a {
   display: flex;
   padding: 10px 0;
@@ -1472,6 +1480,15 @@ td:nth-child(2) {
 @media (max-width: 630px) {
   #canvas {
     height: clamp(395px, 52vh, 520px);
+  }
+  #mix:not([hidden]) + #player {
+    order: 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #canvas.mixed .key {
+    max-width: 45%;
+    text-align: right;
   }
   .node:not(.root, .hot) span {
     display: none;
