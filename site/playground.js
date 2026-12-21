@@ -485,7 +485,7 @@ function route() {
   const autoplay = playOnArrival === location.hash;
   playOnArrival = "";
   const report =
-    location.hash === "#local" ? localReport : mode === "replay" && (item?.quotes.length || item?.reposts > 0) ? item : null;
+    location.hash === "#local" ? localReport : mode === "replay" && item && (item.quotes.length || repostMix(item).count) ? item : null;
   if (report) {
     host.replaceChildren(...blank.cloneNode(true).childNodes);
     el("#info span").textContent = "";
