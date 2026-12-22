@@ -42,7 +42,7 @@
         <div id="mix" hidden></div>
         <section id="player" aria-label="Launch replay">
           <button id="play" title="Play replay"></button>
-          <div class="time"><small>Launch replay</small><output></output></div>
+          <div class="time"><small>Launch replay</small><output aria-live="off"></output></div>
           <div id="track">
             <div id="events"></div>
             <input type="range" min="0" aria-label="Seconds since launch" />
@@ -52,6 +52,11 @@
         </section>
         <div id="canvas">
           <div id="windows" aria-label="Jump to time after launch"></div>
+          <div id="steps" role="group" aria-label="Step through sampled quotes">
+            <button id="previousQuote" title="Previous quote" aria-label="Previous quote"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+            <span id="stepCount" title="Visible quotes / sampled quotes"></span>
+            <button id="nextQuote" title="Next quote" aria-label="Next quote"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+          </div>
           <span class="key">Larger portraits · More views</span>
           <div id="viewport"><div id="scene"></div></div>
           <div id="zoom">

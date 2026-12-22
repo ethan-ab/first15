@@ -11,7 +11,9 @@ export function auditCatalog(catalog, originals) {
     "Account", "Original X post", "Posted UTC", "Timestamp source", "Account image", "Image source",
     "Bookmarks", "Metrics captured UTC", "Reported quotes", "Sampled quotes", "Direct quotes verified", "Sampled within 25 minutes",
     "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds",
-    "Reported reposts", "Reposts shown", "Identified repost accounts", "Coverage",
+    "Reported reposts", "Reposts shown", "Identified repost accounts",
+    "Media", "Last sampled post", "Last sampled UTC", "Last delay in seconds",
+    "Longest gap between sampled quotes in seconds", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
@@ -27,22 +29,28 @@ export function auditCatalog(catalog, originals) {
     let previous = postMillis(id);
     let verified = 0;
     let early = 0;
+    let longestGap = 0;
     for (const q of quotes) {
       const time = postMillis(q.id);
       if (posts.has(q.id) || q.quotedId !== id || time < previous || q.delay !== elapsedSeconds(q.id, id))
         throw Error("Duplicate, misattributed or mistimed quote " + q.id + " on " + id);
       posts.add(q.id);
+      if (q !== quotes[0]) longestGap = Math.max(longestGap, Math.floor((time - previous) / 1000));
       previous = time;
       if (["matched", "search"].includes(checks?.[q.id]?.parentCheck)) verified++;
       if (q.delay <= 1500) early++;
     }
     const first = quotes[0];
+    const last = quotes.at(-1);
     rows.push([
       handle, link(launch), launch.createdAt, source?.postedAt != null ? "Post ID and FxTwitter" : "Post ID only",
       avatars?.[handle] || "", !avatars?.[handle] ? "" : source?.profileOnly || !source?.postedAt ? "Account profile" : "Original post",
       bookmarks ?? "", capturedAt || "Unknown", launch.quoteCount ?? "", quotes.length, verified, early,
       first ? link(first) : "", first ? iso(first.id) : "", first?.delay ?? "",
       item.reposts ?? "", mix.count, mix.people.length,
+      item.video?.includes("/tweet_video/") ? "GIF" : item.video ? "Video" : "No video file",
+      last ? link(last) : "", last ? iso(last.id) : "", last?.delay ?? "",
+      quotes.length > 1 ? longestGap : "",
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);
   }

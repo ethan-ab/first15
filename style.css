@@ -293,7 +293,25 @@ aside {
   font-size: 12px;
   font-weight: 450;
 }
-.mixed:has(#windows:not([hidden])) #viewport { top: 50px; }
+#canvas:has(#steps:not([hidden])) #viewport { top: 53px; }
+#steps {
+  display: flex;
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 3;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #151618;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#steps button { width: 34px; height: 32px; border-radius: 8px; }
+#steps button[aria-disabled=true] { opacity: .4; cursor: default; }
+#steps button[aria-disabled=false]:hover { background: #292b30; }
+#steps svg { width: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+#stepCount { min-width: 44px; text-align: center; }
 .mixed .node:not(.root,.hot,.repost) img {
   box-shadow: 0 0 0 3px #0c0d0e, 0 0 0 4px #aee277;
 }
@@ -630,6 +648,8 @@ output {
   transform: translateX(-50%);
 }
 #track input {
+  appearance: none;
+  touch-action: pan-y;
   width: 100%;
   position: absolute;
   margin: 0;
@@ -638,6 +658,8 @@ output {
   cursor: pointer;
   z-index: 1;
 }
+#track input::-webkit-slider-thumb { appearance: none; width: 2px; height: 44px; }
+#track input::-moz-range-thumb { width: 2px; height: 44px; border: 0; }
 #track:focus-within {
   outline: 1px solid var(--lime);
 }
@@ -1403,6 +1425,7 @@ td:nth-child(2) {
     left: 10px;
     top: 8px;
   }
+  #steps { top: 8px; right: 10px; }
   #windows button {
     min-width: 36px;
   }
