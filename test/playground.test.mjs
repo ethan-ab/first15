@@ -11,6 +11,21 @@ const html = playground(catalog);
 const items = JSON.parse(html.split('id="catalog">')[1].split("</script>")[0]);
 const program = html.split("<script>")[1].split("</script>")[0];
 
+test("December additions keep first-party funding labels and original post metadata in the build", () => {
+  const december = items.filter(s => s.launch.createdAt.startsWith("2026-12"));
+  assert.ok(december.length >= 496);
+  const funding = december.filter(s => s.funding);
+  assert.ok(funding.length >= 73);
+  assert.equal(new Set(funding.map(s => s.launch.name.toLowerCase())).size, funding.length);
+  for (const { launch, via, capturedAt, avatars } of funding) {
+    assert.equal(via, "fx");
+    assert.ok(launch.body && capturedAt > launch.createdAt && avatars[launch.handle]);
+  }
+  assert.equal(funding.find(s => s.launch.handle === "desertantlabs").launch.title, "Desert Ant Labs · €21M seed");
+  assert.match(funding.find(s => s.launch.handle === "encoredotdev").launch.title, /€10M raised to date/);
+  assert.ok(!funding.some(s => s.launch.handle === "physical_int"));
+});
+
 test("reviewed OpenAI affiliations are scoped to company, author and source evidence", () => {
   for (const id of ["2132557293476823050", "2104986027953930613"]) {
     const item = items.find((s) => s.launch.id === id);

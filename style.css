@@ -587,6 +587,10 @@ output {
 .sampleTiming.late {
   color: #efc587;
 }
+.sampleTiming a {
+  color: var(--lime);
+  text-underline-offset: 3px;
+}
 .sampleTiming button {
   margin-left: 10px;
   color: var(--lime);

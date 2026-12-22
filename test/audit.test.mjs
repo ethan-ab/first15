@@ -48,3 +48,17 @@ test("audit rejects date drift, stale delays, duplicate quotes and crossed launc
   }
   assert.throws(() => auditCatalog([{ ...item, quotes: [first, first] }], originals), /Duplicate/);
 });
+
+test("the public audit separates launch-window quotes, later samples and funding announcements", () => {
+  const rows = auditCatalog(catalog, originals).trimEnd().split("\r\n").map(row => row.slice(1, -1).split('","'));
+  const columns = rows.shift();
+  for (const [i, { launch, quotes, checks, funding }] of catalog.entries()) {
+    const field = name => rows[i][columns.indexOf(name)];
+    const early = quotes.filter(q => (BigInt(q.id) >> 22n) - (BigInt(launch.id) >> 22n) <= 1500000n);
+    const verified = early.filter(q => ["search", "matched"].includes(checks[q.id]?.parentCheck));
+    assert.equal(field("Sampled within 25 minutes"), String(early.length));
+    assert.equal(field("Verified within 25 minutes"), String(verified.length));
+    assert.equal(field("Later sampled quotes"), String(quotes.length - early.length));
+    assert.equal(field("Funding announcement"), funding ? "Yes" : "");
+  }
+});

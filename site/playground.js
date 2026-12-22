@@ -30,6 +30,7 @@ const actions = `<a class="github" href="${repo}" ${external}>GitHub<span aria-h
 <button id="analyze" class="boxed">+ Analyze<span> a launch</span></button>`;
 const collections = new Map([
   ["#videos", "Videos"],
+  ["#funding", "Funding"],
   ["#replays", "Quote replay"],
   ["#reposts", "Repost accounts"],
   ["#disclosures", "Affiliations"],
@@ -69,11 +70,12 @@ function periodLabel(name) {
   }
   return periodLabels.get(name);
 }
-let period = "Last 3 months",
+let period = location.hash === "#funding" ? "December" : "Last 3 months",
   page = 0;
 const pageSize = 36;
 const filters = {
   All: () => true,
+  Funding: (s) => s.funding === true,
   Videos: (s) => isClip(s.video) && !isGif(s),
   "Quote replay": (s) => s.quotes.length > 0,
   "Repost accounts": (s) => !!s.reposters?.length && repostMix(s).people.length > 0,
@@ -235,7 +237,8 @@ function launchAvatar(item) {
 function card(item) {
   const { launch: l, quotes } = item;
   const count = disclosureCount(item);
-  const badge = count ? count + (count === 1 ? " affiliation" : " affiliations") : "Replay";
+  const badge = count ? count + (count === 1 ? " affiliation" : " affiliations") :
+    launchQuotes(item).length ? "Early quotes" : "Later sample";
   return `<a href="#launch/${l.id}" class="launchCard">
  ${thumbnail(item)}<h2>${escapeHtml(l.title)}</h2>
  <div class="byline">${launchAvatar(item)}@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length ? '<span class="replayFlag">' + badge + '</span>' : ""}</div>
@@ -311,6 +314,7 @@ function library() {
   };
   el("#period").onchange = (e) => {
     period = e.target.value;
+    if (location.hash === "#december") history.replaceState(null, "", "#library");
     updateLibrary();
   };
   el("#sort").onchange = (e) => {
@@ -330,7 +334,7 @@ function library() {
   function applyFilter(value) {
     filter = value;
     const hash = [...collections].find(([, label]) => label === filter)?.[0];
-    if (hash || collections.has(location.hash)) history.replaceState(null, "", hash || "#library");
+    if (hash || collections.has(location.hash) || location.hash === "#december") history.replaceState(null, "", hash || "#library");
     updateLibrary();
   }
   el("#filter").onchange = (event) => applyFilter(event.target.value);
@@ -339,7 +343,7 @@ function library() {
   });
   el("#clear").onclick = () => {
     filter = "All";
-    if (collections.has(location.hash)) history.replaceState(null, "", "#library");
+    if (collections.has(location.hash) || location.hash === "#december") history.replaceState(null, "", "#library");
     query = el("#search").value = "";
     period = el("#period").value = "Last 3 months";
     order = el("#sort").value = "featured";
@@ -407,7 +411,8 @@ function breakdown(item) {
   const matched = checks.filter((c) => c.parentCheck === "matched").length;
   const provider = checks.filter((c) => c.parentCheck === "provider").length;
   const searched = checks.filter((c) => c.parentCheck === "search").length;
-  const earlyChecked = item.quotes.filter((q) => q.delay <= 1500 &&
+  const windowQuotes = launchQuotes(item);
+  const earlyChecked = windowQuotes.filter((q) =>
     ["matched", "search", "direct"].includes(item.checks?.[q.id]?.parentCheck)).length;
   const source = provider || matched
     ? `<a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a> and X`
@@ -417,16 +422,14 @@ function breakdown(item) {
     matched && `${matched} cross-checked via FxTwitter`,
     provider && `${provider} from AnyAPI only`,
   ].filter(Boolean).join(" · ");
-  const early = item.quotes.filter((q) => q.delay <= 1500).length;
+  const early = windowQuotes.length;
   const { launch: l, quotes, slug, via, imageSource } = item;
   const coverage = sampleCoverage(l, quotes);
   const rows = stats(item);
   const mix = repostMix(item);
   const playable = quotes.length || mix.count;
-  const replayLabel = mix.count
-    ? (quotes.length ? `▶ ${quotes.length} quote${quotes.length === 1 ? "" : "s"} + ` : "View ") +
-      `${mix.count} repost${mix.count === 1 ? "" : "s"}`
-    : `▶ Replay ${quotes.length} sampled quote${quotes.length === 1 ? "" : "s"}`;
+  const fullLabel = [quotes.length && quoteLabel(quotes.length),
+    mix.count && `${mix.count} repost${mix.count === 1 ? "" : "s"}`].filter(Boolean).join(" + ");
   const signal = rows.reduce((best, row) => (row.rank / row.count < best.rank / best.count ? row : best));
   const focus = rows.find((r) => r.label === "Quotes") || signal;
   const kind = focus.label.toLowerCase();
@@ -439,12 +442,15 @@ function breakdown(item) {
  <div class="feature">${launchMedia(item, video)}
  <div><div class="byline">${launchAvatar(item)}@${l.handle} · ${utcLabel(Date.parse(l.createdAt))} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
- ${quotes.length ? `<p class="context">${coverage.count} · ${coverage.late ? coverage.timing + ". Earlier activity unknown." : early + " in the first 25 minutes (" + earlyChecked + " verified)"}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
+ ${item.funding && item.poster ? `<p class="context">“${escapeHtml(l.body)}” — @${l.handle}</p>` : ""}
+ ${quotes.length ? `<p class="context">${coverage.count} · ${early ? early + " in the first 25 minutes (" + earlyChecked + " verified)" : coverage.timing}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
  ${!playable ? '<p class="context">No quote timeline available. This snapshot has no individual quote posts.</p>' : ""}
- <div class="links">${playable ? `<a class="boxed primary" href="#replay/${l.id}">${replayLabel}</a>` : ""}
+ ${!early && playable ? '<p class="context">No sampled quotes in the first 25 minutes. Earlier activity is unknown.</p>' : ""}
+ <div class="links">${early ? `<a class="boxed primary" href="#replay/${l.id}">▶ First 25m · ${quoteLabel(early)}</a>` : ""}
+ ${early < quotes.length || mix.count ? `<a class="boxed ${early ? "" : "primary"}" href="#sample/${l.id}">Full sample · ${fullLabel}</a>` : ""}
  <button class="boxed ${playable ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
- <a href="${x}" ${external}>Original post ↗</a></div>
+ <a href="${x}" ${external}>${item.funding ? "Funding announcement" : "Original post"} ↗</a></div>
  </div></div>
  <div class="bench"><h2>Engagement per 10,000 views</h2>
  <p class="context">${rankText(item, focus)}</p>
@@ -474,19 +480,32 @@ function frame() {
     },
   };
 }
+function quoteLabel(n) {
+  return n + (n === 1 ? " quote" : " quotes");
+}
+
 function route() {
   active?.dispose();
+  if (location.hash === "#december") {
+    period = "December";
+    filter = "All";
+    page = 0;
+  }
   const collection = collections.get(location.hash);
   if (collection && collection !== filter) {
     filter = collection;
     page = 0;
   }
-  const [, mode, id] = /^#(launch|replay)\/(\d+)$/.exec(location.hash) || [];
+  const [, mode, id] = /^#(launch|replay|sample)\/(\d+)$/.exec(location.hash) || [];
   const item = expanded.get(id) || gallery.find((s) => s.launch.id === id);
-  const autoplay = playOnArrival === location.hash || (!active && mode === "replay");
+  const autoplay = playOnArrival === location.hash || (!active && (mode === "replay" || mode === "sample"));
   playOnArrival = "";
-  const report =
-    location.hash === "#local" ? localReport : mode === "replay" && item && (item.quotes.length || repostMix(item).count) ? item : null;
+  const early = item ? launchQuotes(item) : [];
+  const full = item && (item.quotes.length || repostMix(item).count);
+  // X supplies no publication time for the listed repost accounts.
+  const report = location.hash === "#local" ? localReport :
+    mode === "replay" && early.length ? { ...item, quotes: early, reposters: [] } :
+    mode === "sample" && full ? item : null;
   if (report) {
     host.replaceChildren(...blank.cloneNode(true).childNodes);
     el("#info span").textContent = "";
@@ -507,12 +526,24 @@ function route() {
       );
     if (item?.added)
       el(".meta").insertAdjacentHTML("beforeend", `<span>${item.added} added in this tab</span>`);
-    const late = el(".sampleTiming.late");
-    if (item && late) {
+    if (item) {
+      const bounded = mode === "replay";
+      const timing = el(".sampleTiming") || el(".meta");
+      const prefix = bounded ? "First 25m" : "Full sample · " + early.length + " in first 25m";
+      timing.prepend(prefix + " · ");
+      if (early.length) timing.append(" · Earlier quotes may be missing");
+      if (bounded ? early.length < item.quotes.length || repostMix(item).count : early.length) {
+        const toggle = document.createElement("a");
+        toggle.href = (bounded ? "#sample/" : "#replay/") + id;
+        toggle.textContent = bounded ? "Full sample" : "First 25m";
+        timing.append(" · ", toggle);
+      }
+    }
+    if (item && early.length < 25 && el(".sampleTiming")) {
       const find = document.createElement("button");
       find.textContent = "Find earlier quotes";
       find.onclick = () => importPanel(`https://x.com/${item.launch.handle}/status/${id}`, item);
-      late.append(find);
+      el(".sampleTiming").append(find);
     }
     const pending = drafts.get(item?.launch.id || "new");
     if (pending?.remaining && pending.original === report.launch.id && (item || report.checked)) {
@@ -548,7 +579,7 @@ host.addEventListener(
 );
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 host.addEventListener("click", (event) => {
-  const link = event.target.closest('a[href^="#replay/"]');
+  const link = event.target.closest('a[href^="#replay/"], a[href^="#sample/"]');
   if (link && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
     playOnArrival = link.hash;
 });
@@ -687,7 +718,7 @@ function importPanel(startUrl = "", base = null) {
         remainingCount = rest.length;
         rememberDraft();
       } else drafts.delete(draftKey);
-      const destination = adding ? "#replay/" + launch.id : "#local";
+      const destination = adding ? "#sample/" + launch.id : "#local";
       playOnArrival = destination;
       if (location.hash === destination) route();
       else location.hash = destination;
@@ -790,7 +821,7 @@ function importPanel(startUrl = "", base = null) {
       ? "@" + item.launch.handle + " · " + dateLabel(item.launch.createdAt)
       : "Post " + post.id;
     const sample = el("#sampleReplay");
-    sample.href = "#replay/" + post.id;
+    sample.href = "#sample/" + post.id;
     sample.hidden = adding || !!continuation || !item?.quotes.length || location.hash === sample.hash;
     if (!sample.hidden) sample.textContent = "Replay " + item.quotes.length + " sampled quotes";
     updateLinks();
