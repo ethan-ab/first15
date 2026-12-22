@@ -46,7 +46,7 @@ for (const item of catalog) {
   const byId = new Map(item.quotes.map((q) => [q.id, q]));
   item.checks = Object.create(null);
   for (const { avatar, disclosure, bioChecked, parentCheck, ...q } of [...(samples[id] || []), ...(early[id] || [])]) {
-    if (avatar) item.avatars[q.handle] = avatar;
+    if (avatar && q.handle.toLowerCase() !== handle.toLowerCase()) item.avatars[q.handle] = avatar;
     item.checks[q.id] = { disclosure, bioChecked, parentCheck };
     byId.set(q.id, { ...q, quotedId: id });
   }

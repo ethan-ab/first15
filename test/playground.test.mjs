@@ -343,7 +343,7 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
     }
   }
   for (const item of replays) {
-    assert.deepEqual(normalize(item, { allowMissingFollowers: true }).quotes, item.quotes);
+    assert.deepEqual(normalize(item, { allowMissingMetrics: true }).quotes, item.quotes);
     assert.ok(item.quotes.length > 0 && item.quotes.length <= 25);
     const handles = item.quotes.map((q) => q.handle.toLowerCase());
     assert.equal(new Set(handles).size, handles.length);
@@ -369,6 +369,8 @@ test("quote provenance survives mixed samples independently of profile or affili
   const item = items.find((s) => s.quotes.length >= 3);
   const quotes = item.quotes.slice(0, 3).map((q) => ({ ...q, followers: null }));
   const [matched, provider, legacy] = quotes;
+  matched.views = null;
+  provider.likes = null;
   const checks = {
     [matched.id]: { parentCheck: "matched", bioChecked: false },
     [provider.id]: { parentCheck: "provider", bioChecked: true },

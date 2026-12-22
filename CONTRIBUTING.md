@@ -43,6 +43,8 @@ npm run demo
 
 The importer checks IDs, original references, timestamps, author identity and the time window before merging. Existing post IDs are deduplicated. A rerun with the same files leaves the result unchanged. Review the audit’s verified early post and author totals independently of the displayed sample size.
 
+The importer also checks existing quotes beyond the first 25 minutes when a cached response is available. If a post conflicts with its archived attribution, the command lists the quote and launch IDs and stops before writing either file. Check the original and the quoted parent before correcting the archive. Keep unavailable posts separate from confirmed conflicts.
+
 ## Refreshing launch metrics
 
 ```sh

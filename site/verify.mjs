@@ -272,7 +272,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
       if (
         !valid(t) ||
         t.id !== id ||
-        t.quote?.id !== original || t.replying_to_status || t.retweet ||
+        t.quote?.id !== original || t.replying_to_status || t.retweet || t.reposted_by ||
         (launch.author.id && t.author.id === launch.author.id) ||
         t.author.screen_name.toLowerCase() === root.handle.toLowerCase() ||
         postMillis(id) < postMillis(original)

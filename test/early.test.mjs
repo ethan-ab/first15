@@ -65,6 +65,63 @@ test("the next search includes the entire earliest second to catch ties", () => 
   assert.equal(earlierWindow(root, []), null);
 });
 
+test("the first 25 minutes and the full replay both require a direct parent", () => {
+  const [late, post] = response(2000000, "creator");
+  const [other, reply] = response(1000, "reader");
+  const data = {
+    launches: new Map([[root, launch]]), early: {}, archive: [],
+    samples: { [root]: [{ id: late, handle: "creator", parentCheck: "provider" },
+      { id: other, handle: "reader", parentCheck: "provider" }] },
+  };
+  const invalid = mergeProofs(data, [[late, { ...post, quote: undefined }],
+    [other, { ...reply, replying_to_status: root }]]);
+  assert.deepEqual(invalid.conflicts, [{ id: late, root }, { id: other, root }]);
+  assert.equal(invalid.upgraded, 0);
+  assert.equal(data.samples[root].length, 2);
+  assert.deepEqual(mergeProofs(data, [[late, undefined]]).conflicts, []);
+  const valid = mergeProofs(data, [[late, post]]);
+  assert.equal(valid.upgraded, 1);
+  assert.equal(valid.added, 0);
+  assert.deepEqual(data.early, {});
+});
+
+test("a result from an older launch does not end a newer launch's search", async () => {
+  const hour = 3600000n << 22n;
+  const older = { launch: { id: String(BigInt(root) - hour) } };
+  const last = response(600000, "later")[0];
+  const oldPost = String(BigInt(last) - hour);
+  const first = response(5000, "earlier")[0];
+  const pages = [[last, oldPost], [first], []];
+  const queue = searchWindows([older, { launch }]);
+  const searches = [], results = [];
+  await collectWindows(queue, async (_, batch) => {
+    searches.push(batch.map(w => w.root));
+    return pages.shift();
+  }, async step => results.push(step));
+  assert.deepEqual(searches[1], [root, older.launch.id]);
+  assert.deepEqual(results[0].finished, []);
+  assert.deepEqual(results[1].candidates.get(root), [first]);
+  assert.deepEqual(results[2].finished, [root, older.launch.id]);
+});
+
+test("recovered video replays preserve early evidence and exclude rejected posts", () => {
+  for (const [id, minPosts, first, last] of [
+    ["2133232181715796210", 90, 229, 612],
+    ["2108608631696740793", 59, 96, 456],
+    ["2113681863109939271", 30, 35, 1091],
+  ]) {
+    const item = catalog.find(s => s.launch.id === id);
+    const map = launchQuotes(item);
+    assert.ok(item.verifiedEarly.length >= minPosts);
+    assert.equal(map.length, 25);
+    assert.ok(map[0].delay <= first && map[24].delay <= last);
+  }
+  const rejected = new Set(["2107894039626277339", "2112213110215921744", "2116249465439113663"]);
+  for (const item of catalog) {
+    assert.ok(!item.quotes.some(q => rejected.has(q.id)), item.launch.id);
+  }
+});
+
 test("a full page from one launch cannot hide an older launch or terminate a short page early", async () => {
   const older = { launch: { id: String(BigInt(root) - (3600000n << 22n)) } };
   const queue = searchWindows([older, { launch }]);

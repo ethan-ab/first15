@@ -138,20 +138,25 @@ test("maps expanded authors and metrics with one explicit direct quote page", as
 
 test("keeps partial pages, skips invalid and indirect rows, stops repeated cursors", async () => {
   const meta = { next_token: "a+b" };
+  const authors = { users: [...includes.users, { id: "2", username: "fan" }] };
+  const direct = { ...row, author_id: "2", referenced_tweets: [{ type: "quoted", id }] };
   const options = mock(
     root,
     {
-      includes,
+      includes: authors,
       meta,
       errors: [{}],
       data: [
-        row,
-        { ...row, id: "3", author_id: "missing" },
-        { ...row, id: "4", created_at: "?" },
-        { ...row, id: "5", referenced_tweets: [{ type: "quoted", id: "2" }] },
+        direct,
+        { ...direct, id: "3", author_id: "missing" },
+        { ...direct, id: "4", created_at: "?" },
+        { ...direct, id: "5", referenced_tweets: [{ type: "quoted", id: "2" }] },
+        { ...direct, id: "7", referenced_tweets: undefined },
+        { ...direct, id: "8", author_id: "1" },
+        { ...direct, id: "9", referenced_tweets: [...direct.referenced_tweets, { type: "replied_to", id }] },
       ],
     },
-    { includes, meta, data: [row, { ...row, id: "6" }] },
+    { includes: authors, meta, data: [direct, { ...direct, id: "6" }] },
   );
   const { quotes } = await fetchLaunch(id, { ...options, quotePages: true, maxPages: 5 });
   assert.deepEqual(

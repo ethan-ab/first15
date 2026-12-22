@@ -17,7 +17,7 @@ function excerpt(value) {
   return part.length < text.length ? part + "…" : part;
 }
 
-export function directQuote(id, tweet, launch) {
+function checkedQuote(id, tweet, launch) {
   const author = tweet?.author, parent = tweet?.quote;
   const handle = author?.screen_name;
   if (!launch || !/^\d{15,20}$/.test(id) || tweet?.id !== id || parent?.id !== launch.id ||
@@ -26,8 +26,7 @@ export function directQuote(id, tweet, launch) {
       handle.toLowerCase() === launch.handle.toLowerCase() ||
       tweet.replying_to_status || tweet.retweet || tweet.reposted_by) return null;
   const elapsed = postMillis(id) - postMillis(launch.id);
-  if (elapsed < 0 || elapsed > 1500000 ||
-      tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) return null;
+  if (elapsed < 0 || tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) return null;
   const proof = connection(tweet, organizationFor(launch));
   const avatar = /^https:\/\/pbs\.twimg\.com\/profile_images\/[\w/-]+\.(?:png|jpe?g)$/i.test(author.avatar_url)
     ? author.avatar_url : undefined;
@@ -39,19 +38,31 @@ export function directQuote(id, tweet, launch) {
   };
 }
 
+export function directQuote(id, tweet, launch) {
+  const quote = checkedQuote(id, tweet, launch);
+  return quote && postMillis(id) - postMillis(launch.id) <= 1500000 ? quote : null;
+}
+
 export function mergeProofs({ launches, samples, early, archive }, responses) {
   const existing = new Map(archive.flatMap(item => item.quotes.map(q => [q.id, item.launch.id])));
   for (const table of [samples, early]) {
     for (const [root, posts] of Object.entries(table)) for (const q of posts) existing.set(q.id, root);
   }
   const changed = new Set();
+  const conflicts = [];
   let added = 0, upgraded = 0;
   for (const [id, tweet] of responses) {
-    const root = tweet?.quote?.id;
-    const quote = directQuote(id, tweet, launches.get(root));
-    if (!quote) continue;
     if (existing.has(id)) {
-      if (existing.get(id) !== root) throw Error("Conflicting parents for quote " + id);
+      // Recheck the whole replay, including later provider results. Only
+      // flag contradictions on a response for the requested post. Missing
+      // or unavailable responses must never delete archived evidence.
+      if (tweet?.id !== id || !tweet.author?.id || tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) continue;
+      const root = existing.get(id);
+      const quote = checkedQuote(id, tweet, launches.get(root));
+      if (!quote) {
+        conflicts.push({ id, root });
+        continue;
+      }
       const old = samples[root]?.find(q => q.id === id);
       if (old?.parentCheck === "provider" && old.handle.toLowerCase() === quote.handle.toLowerCase()) {
         old.parentCheck = "matched";
@@ -59,6 +70,9 @@ export function mergeProofs({ launches, samples, early, archive }, responses) {
       }
       continue;
     }
+    const root = tweet?.quote?.id;
+    const quote = directQuote(id, tweet, launches.get(root));
+    if (!quote) continue;
     (early[root] ??= []).push(quote);
     existing.set(id, root);
     changed.add(root);
@@ -66,7 +80,7 @@ export function mergeProofs({ launches, samples, early, archive }, responses) {
   }
   // Keep the original evidence even beyond the 25-creator display limit.
   for (const root of changed) early[root].sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)));
-  return { added, upgraded, launchesWithNewQuotes: changed.size };
+  return { added, upgraded, launchesWithNewQuotes: changed.size, conflicts };
 }
 
 function* cached(dir) {
@@ -76,7 +90,7 @@ function* cached(dir) {
 }
 
 function write(name, table) {
-  const rows = Object.entries(table).map(([id, posts]) =>
+  const rows = Object.entries(table).filter(([, posts]) => posts.length).map(([id, posts]) =>
     '  "' + id + '": [\n    ' + posts.map(q => JSON.stringify(q)).join(",\n    ") + "\n  ]");
   writeFileSync(file(name), "{\n" + rows.join(",\n") + "\n}\n");
 }
@@ -89,7 +103,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const samples = read(file("samples")), early = read(file("early")), archive = read(file("launches"));
   const result = mergeProofs({ launches, samples, early, archive }, cached(dir));
   console.log(result);
-  if (flag === "--apply") {
+  if (result.conflicts.length) {
+    console.error("Review conflicting source posts before applying this refresh.");
+    process.exitCode = 1;
+  } else if (flag === "--apply") {
     write("early", early);
     write("samples", samples);
   }

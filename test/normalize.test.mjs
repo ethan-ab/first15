@@ -79,3 +79,11 @@ test("requires finite nonnegative integer metrics and delay", () => {
     }
   }
 });
+
+test("the public catalog can preserve missing counts but always needs a timestamp", () => {
+  const opts = { allowMissingMetrics: true };
+  const input = report({ ...quote, views: null, likes: 0, followers: null });
+  assert.deepEqual(normalize(input, opts), input);
+  assert.throws(() => normalize(report({ ...quote, delay: null }), opts), /delay/);
+  assert.throws(() => normalize(report({ ...quote, views: -1 }), opts), /views/);
+});

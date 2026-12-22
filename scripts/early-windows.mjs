@@ -29,22 +29,24 @@ export function advanceSearch(queue, batch, ids) {
     throw Error("Expected an array of public X post IDs");
   const remaining = new Map(queue.map(w => [w.root, w]));
   const candidates = new Map(batch.map(w => [w.root, []]));
-  let oldest = Infinity;
+  let matched = false;
   for (const id of new Set(ids)) {
     if (candidates.has(id)) continue;
     const time = seconds(id);
     const match = batch.find(b => b.start <= time && time < b.end);
     if (!match) continue;
     candidates.get(match.root).push(id);
-    oldest = Math.min(oldest, time);
+    matched = true;
   }
-  if (ids.length && !Number.isFinite(oldest)) throw Error("No matching posts in nonempty search response");
+  if (ids.length && !matched) throw Error("No matching posts in nonempty search response");
   const finished = [];
   for (const window of batch) {
     const { root, start, end } = window;
     const posts = candidates.get(root);
-    // If newer launches filled the page, the older ones still need a search.
-    if (Number.isFinite(oldest) && start <= oldest) {
+    // Results for one launch say nothing about the remaining pages of
+    // another. Narrow every represented window independently. Keep absent
+    // windows pending until a search actually returns an empty page.
+    if (matched) {
       if (!posts.length) continue;
       const first = Math.min(...posts.map(seconds));
       // Overlap by one second for timestamp ties. On a repeated boundary
