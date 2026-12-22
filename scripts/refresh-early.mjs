@@ -17,14 +17,14 @@ function excerpt(value) {
   return part.length < text.length ? part + "…" : part;
 }
 
-function checkedQuote(id, tweet, launch) {
+export function directQuote(id, tweet, launch) {
   const author = tweet?.author, parent = tweet?.quote;
   const handle = author?.screen_name;
   if (!launch || !/^\d{15,20}$/.test(id) || tweet?.id !== id || parent?.id !== launch.id ||
       !parent.author?.id || !author?.id || author.protected || parent.author.protected ||
       author.id === parent.author.id || !handle || !/^\w{1,15}$/.test(handle) ||
       handle.toLowerCase() === launch.handle.toLowerCase() ||
-      tweet.replying_to_status || tweet.retweet || tweet.reposted_by) return null;
+      tweet.retweet || tweet.reposted_by) return null;
   const elapsed = postMillis(id) - postMillis(launch.id);
   if (elapsed < 0 || tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) return null;
   if (parent.created_timestamp != null && parent.created_timestamp !== Math.floor(postMillis(launch.id) / 1000))
@@ -38,17 +38,6 @@ function checkedQuote(id, tweet, launch) {
     avatar, bioChecked: Boolean(author.description?.trim()), parentCheck: "search",
     disclosure: proof.evidence && !proof.url ? proof : undefined,
   };
-}
-
-export function directQuote(id, tweet, launch) {
-  const quote = checkedQuote(id, tweet, launch);
-  return quote && postMillis(id) - postMillis(launch.id) <= 1500000 ? quote : null;
-}
-
-// An extended search can improve an archive without extending playback.
-export function firstDayQuote(id, tweet, launch) {
-  const quote = checkedQuote(id, tweet, launch);
-  return quote && postMillis(id) - postMillis(launch.id) <= 86400000 ? quote : null;
 }
 
 export function mergeProofs({ launches, samples, early, archive }, responses) {
@@ -66,7 +55,7 @@ export function mergeProofs({ launches, samples, early, archive }, responses) {
       // or unavailable responses must never delete archived evidence.
       if (tweet?.id !== id || !tweet.author?.id || tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) continue;
       const root = existing.get(id);
-      const quote = checkedQuote(id, tweet, launches.get(root));
+      const quote = directQuote(id, tweet, launches.get(root));
       if (!quote) {
         conflicts.push({ id, root });
         continue;

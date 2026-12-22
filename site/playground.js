@@ -78,8 +78,8 @@ const filters = {
   All: () => true,
   Funding: (s) => s.funding === true,
   Videos: (s) => isClip(s.video) && !isGif(s),
-  "Quote replay": (s) => launchQuotes(s).length > 0,
-  "Missing early data": (s) => !!s.review && !launchQuotes(s).length,
+  "Quote replay": (s) => s.quotes.length > 0,
+  "Missing early data": (s) => !!s.review && !earlyQuotes(s).length,
   "Repost accounts": (s) => !!s.reposters?.length && repostMix(s).people.length > 0,
   Affiliations: (s) => disclosureCount(s) > 0,
   "Under 30s": (s) => s.seconds > 0 && s.seconds < 30,
@@ -111,23 +111,8 @@ const sorters = {
   quotes: (a, b) => b.launch.quoteCount - a.launch.quoteCount,
   rate: (a, b) => b.launch.quoteCount / b.launch.views - a.launch.quoteCount / a.launch.views,
 };
-const sources = {
-  fx:
-    'X via <a href="https://github.com/FxEmbed/FxEmbed/wiki/Status-Fetch-API" ' +
-    external +
-    ">FxTwitter ↗</a>",
-  gridd:
-    '<a href="https://gridd.agency/launches" ' +
-    external +
-    '>Gridd ↗</a> (<a href="https://creativecommons.org/licenses/by/4.0/" ' +
-    external +
-    ">CC BY 4.0</a>, filtered and reanalyzed)",
-  doomers: '<a href="https://doomers.ai/launches" ' + external + ">Doomers AI ↗</a>",
-  animatiq: '<a href="https://animatiq.ai/launch-directory" ' + external + ">animatiQ ↗</a>",
-};
 function captureText({ capturedAt, snapshot }) {
-  if (capturedAt) return `Metrics from ${sources.fx}, captured ${dateLabel(capturedAt)}`;
-  return snapshot ? "Metrics captured " + dateLabel(snapshot) : "Older metrics, capture date unknown";
+  return capturedAt || snapshot ? "Metrics from " + dateLabel(capturedAt || snapshot) : "";
 }
 const isGif = (item) => item.video?.includes("/tweet_video/");
 function thumbnail(item) {
@@ -142,7 +127,7 @@ function thumbnail(item) {
 const unavailable = '<span role="status">Video unavailable here</span>';
 function launchLink(item, url, lookup = false) {
   const action = lookup
-    ? `<button class="lookupVideo boxed" aria-live="polite">${item.video ? "Retry" : "Look up"} video via FxTwitter</button>`
+    ? `<button class="lookupVideo boxed" aria-live="polite">${item.video ? "Retry" : "Load"} video</button>`
     : item.video ? unavailable : "";
   return `<div class="mediaPreview">${thumbnail(item)}${action}
     <a class="watch" href="${url}" ${external}>${item.video || item.seconds || item.poster?.includes("_video_thumb/") ? "Watch" : "Open"} on ${item.slug ? "Kuchi" : "X"} ↗</a></div>`;
@@ -239,12 +224,11 @@ function launchAvatar(item) {
 function card(item) {
   const { launch: l, quotes } = item;
   const count = disclosureCount(item);
-  const early = launchQuotes(item).length;
-  const badge = early ? (count ? count + (count === 1 ? " affiliation" : " affiliations") :
-    early + " in 25m") : "Early data unavailable";
+  const label = replayLabel(item);
+  const badge = count ? count + (count === 1 ? " affiliation" : " affiliations") : label || "No replay yet";
   return `<a href="#launch/${l.id}" class="launchCard">
  ${thumbnail(item)}<h2>${escapeHtml(l.title)}</h2>
- <div class="byline">${launchAvatar(item)}@${l.handle} · ${dateLabel(l.createdAt)} ${quotes.length || item.review ? '<span class="replayFlag' + (early ? '' : ' unavailable') + '">' + badge + '</span>' : ""}</div>
+ <div class="byline">${launchAvatar(item)}@${l.handle} · ${dateLabel(l.createdAt)} ${label || item.review ? '<span class="replayFlag' + (label ? '' : ' unavailable') + '">' + badge + '</span>' : ""}</div>
  <div class="numbers">${compact.format(l.views)} views <span>·</span> ${l.quoteCount != null ? number(l.quoteCount) + " quotes <span>·</span> " : ""}${compact.format(l.likes)} likes</div></a>`;
 }
 function updateLibrary(reset = true) {
@@ -305,7 +289,7 @@ function library() {
  <div id="cards"></div>
  <div id="pager"><button class="boxed" id="prev">← Previous</button><span id="pageNo"></span><button class="boxed" id="next">Next →</button></div>
  <div id="empty" hidden>No matches. <button class="boxed" id="clear">Reset filters</button></div>
- <footer>Launch data from ${sources.gridd}, ${sources.doomers}, ${sources.animatiq}, <a href="${archive}" ${external}>Kuchi ↗</a> and X. Open a launch to see when its metrics were captured. Replays show sampled quotes and may miss earlier posts. <a href="./launch-audit.csv" download>Download the launch audit (CSV)</a></footer>`;
+ <footer><a href="./launch-audit.csv" download>Download all launches (CSV)</a> · Includes data from <a href="https://gridd.agency/launches" ${external}>Gridd</a>, filtered and reanalyzed (<a href="https://creativecommons.org/licenses/by/4.0/" ${external}>CC BY 4.0</a>)</footer>`;
   el("#period").value = period;
   el("#sort").value = order;
   installPickers(active.signal);
@@ -398,8 +382,8 @@ function stats(item) {
     });
 }
 function rankText(item, { label, rank, count }) {
-  if (!item.capturedAt) return "Not ranked. These older counts have no confirmed capture date.";
-  return `#${number(rank)} of ${number(count)} by ${label.toLowerCase()} per view${recent(item) ? " in the three-month sample" : ""}.`;
+  if (!item.capturedAt) return "";
+  return `#${number(rank)} of ${number(count)} by ${label.toLowerCase()} per view${recent(item) ? " among recent launches" : ""}.`;
 }
 const rateText = (n) => (n > 0 && n < 0.1 ? "&lt;0.1" : n.toFixed(1));
 function benchmark({ label, total, rate, median }) {
@@ -410,53 +394,62 @@ function benchmark({ label, total, rate, median }) {
 }
 function evidenceLabel(posts) {
   const authors = new Set(posts.map(([, handle]) => handle.toLowerCase())).size;
-  return `${posts.length} verified quote${posts.length === 1 ? "" : "s"} by ${authors} creator${authors === 1 ? "" : "s"}`;
+  return `${posts.length} quote${posts.length === 1 ? "" : "s"} by ${authors} creator${authors === 1 ? "" : "s"}`;
 }
 function reportTotal(launch) {
   return Number.isSafeInteger(launch.quoteCount) && launch.quoteCount > 0
-    ? number(launch.quoteCount) + " reported quotes overall" : "Total quotes unknown";
+    ? number(launch.quoteCount) + " quotes in total" : "";
 }
 
-function quoteEvidence({ launch, verifiedEarly: posts }) {
-  if (!posts?.length) return "";
+// Name a replay by what it contains. Its length in time varies by launch.
+function replayLabel(item) {
+  const n = launchQuotes(item).length;
+  const { count, total } = repostMix(item);
+  const parts = [n && quoteLabel(n), count && count + (count === 1 ? " repost" : " reposts")].filter(Boolean);
+  // Below 25, say All only if X reports no other quote or repost.
+  const complete = n >= (item.launch.quoteCount ?? Infinity) && count >= total;
+  // Reposts have no public time, so they are never the first ones.
+  const scope = n && n + count >= 25 ? "First " : complete && n + count > 1 ? "All " : "";
+  return parts.length ? scope + parts.join(" + ") : "";
+}
+const delayLabel = (s) => "+" + (s < 3600 ? runtime(s) : shortTime(s));
+// Every verified quote we hold, including repeat posts by the same creator.
+function evidencePosts({ quotes, verifiedEarly = [] }) {
+  return [...new Map([...verifiedEarly, ...quotes.map((q) => [q.id, q.handle])])]
+    .sort(([a], [b]) => Number(BigInt(a) - BigInt(b)));
+}
+
+function quoteEvidence(item) {
+  const { launch } = item;
+  const posts = evidencePosts(item);
+  if (!posts.length) return "";
   const links = posts.map(([id, handle]) => {
     const time = new Date(postMillis(id)).toISOString();
     return `<a href="https://x.com/${handle}/status/${id}" ${external}>
-      <time datetime="${time}" title="${time}">+${runtime(elapsedSeconds(id, launch.id))}</time>
+      <time datetime="${time}" title="${time}">${delayLabel(elapsedSeconds(id, launch.id))}</time>
       @${handle} ↗</a>`;
   });
-  return `<details class="quoteEvidence"><summary>${evidenceLabel(posts)} in the first 25m</summary>
-    <p class="context">The map shows up to 25 creators, using each person’s earliest sampled quote. These links include repeat posts. X search can miss quotes.</p>
+  return `<details class="quoteEvidence"><summary>${evidenceLabel(posts)}</summary>
     <div>${links.join("")}</div></details>`;
 }
 
 function breakdown(item) {
-  const checks = Object.values(item.checks || {});
   const disclosures = disclosureCount(item);
-  const matched = checks.filter((c) => c.parentCheck === "matched").length;
-  const provider = checks.filter((c) => c.parentCheck === "provider").length;
-  const searched = checks.filter((c) => c.parentCheck === "search").length;
-  const windowQuotes = launchQuotes(item);
-  const earlyChecked = windowQuotes.filter((q) =>
-    ["matched", "search", "direct"].includes(item.checks?.[q.id]?.parentCheck)).length;
-  const lookups = checks.filter(c => c.checkedVia === "getxapi").length;
-  const source = [provider || matched && item.via ? `<a href="https://getanyapi.com/api/twitter/quotes" ${external}>AnyAPI ↗</a>` : "",
-    lookups ? "GetXAPI" : "", matched + searched > lookups ? "FxTwitter" : "", "X"].filter(Boolean).join(" · ");
-  const provenance = [
-    lookups && `${lookups} checked via GetXAPI`,
-    matched + searched > lookups && `${matched + searched - lookups} checked via FxTwitter`,
-    provider && `${provider} from AnyAPI only`,
-  ].filter(Boolean).join(" · ");
-  const early = windowQuotes.length;
-  const { launch: l, quotes, slug, via, imageSource } = item;
+  const replayed = launchQuotes(item);
+  const label = replayLabel(item);
+  const { launch: l, quotes, slug } = item;
   const rows = stats(item);
-  const mix = repostMix(item);
-  const fullLabel = [quotes.length && quoteLabel(quotes.length),
-    mix.count && `${mix.count} repost${mix.count === 1 ? "" : "s"}`].filter(Boolean).join(" + ");
   const signal = rows.reduce((best, row) => (row.rank / row.count < best.rank / best.count ? row : best));
   const focus = rows.find((r) => r.label === "Quotes") || signal;
   const kind = focus.label.toLowerCase();
   const summary = `${number(focus.total)} ${kind} · ${rateText(focus.rate)} per 10,000 views vs. a median of ${rateText(focus.median)}.`;
+  const facts = [
+    quotes.length && reportTotal(l),
+    disclosures && disclosures + (disclosures === 1 ? " affiliation" : " affiliations"),
+    item.added && item.added + " added in this tab",
+  ].filter(Boolean).join(" · ");
+  const ranking = rankText(item, focus);
+  const captured = captureText(item);
   document.title = "LaunchReplay — " + l.title;
   const x = `https://x.com/${l.handle}/status/${l.id}`;
   const video = slug ? archive + "/" + slug : x;
@@ -466,23 +459,21 @@ function breakdown(item) {
  <div><div class="byline">${launchAvatar(item)}@${l.handle} · ${utcLabel(Date.parse(l.createdAt))} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${item.funding && item.poster ? `<p class="context">“${escapeHtml(l.body)}” — @${l.handle}</p>` : ""}
- ${item.review?.original === false ? '<p class="context">Archived launch · Original post unavailable at last check</p>' : ""}
- ${early ? `<p class="context">First 25 minutes · ${early} ${early === 1 ? "creator" : "creators"} · Earliest sampled quote +${runtime(windowQuotes[0].delay)}${earlyChecked < early ? " · " + earlyChecked + " verified" : ""}</p>`
-   : '<p class="context missingEarly">First 25 minutes unavailable. We couldn’t verify an early quote.</p>'}
- ${quotes.length ? `<p class="context">${reportTotal(l)}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
- ${provenance || item.added ? `<p class="context">Sources · ${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
- ${item.review?.search === "partial" ? '<p class="context">Partial X search · Earlier quotes may be missing.</p>' : ""}
- <div class="links">${early ? `<a class="boxed primary" href="#replay/${l.id}">▶ First 25m · ${quoteLabel(early)}</a>` : ""}
- ${early < quotes.length || mix.count ? `<a class="boxed" href="#sample/${l.id}">Archive · ${fullLabel}</a>` : ""}
- <button class="boxed ${early ? "" : "primary"}" id="discover">${early ? "Find more quotes" : "Find early quotes"}</button>
+ ${item.review?.original === false ? '<p class="context">Original post no longer available</p>' : ""}
+ ${replayed.length ? `<p class="context">${label} · +${shortTime(replayed[0].delay)}${replayed.length > 1 ? " to +" + shortTime(replayed.at(-1).delay) : ""} after launch</p>`
+   : label ? "" : '<p class="context">No replay yet.</p>'}
+ ${facts ? `<p class="context">${facts}</p>` : ""}
+ <div class="links">${label ? `<a class="boxed primary" href="#replay/${l.id}">${replayed.length ? "▶ " : ""}${label}</a>` : ""}
+ ${replayed.length < quotes.length ? `<a class="boxed" href="#sample/${l.id}">All ${quoteLabel(quotes.length)}</a>` : ""}
+ <button class="boxed ${label ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find early quotes"}</button>
  <a href="${x}" ${external}>${item.funding ? "Funding announcement" : "Original post"} ↗</a></div>
  ${quoteEvidence(item)}
  </div></div>
  <div class="bench"><h2>Engagement per 10,000 views</h2>
- <p class="context">${rankText(item, focus)}</p>
+ ${ranking ? `<p class="context">${ranking}</p>` : ""}
  <div class="metricRow labels"><span>Action</span><span>Total</span><div class="barLabel">White line = median</div><span>Launch</span><span>Median</span></div>
  ${rows.map(benchmark).join("")}
- <footer>${via ? sources[via] : slug ? `<a href="${video}" ${external}>Kuchi ↗</a>` : "X"} · ${captureText(item)}. ${imageSource && imageSource !== via ? "X media via " + sources[imageSource] + ". " : ""}The median uses other launches with a recorded capture date. ${quotes.length ? `Sample via ${source}. Earlier quotes may be missing. Roles reflect public statements and do not establish payment.` : "Missing metrics are omitted. Use X search or Grok to look for direct quote links."}</footer></div>`;
+ ${captured ? `<footer>${captured}</footer>` : ""}</div>`;
   el("#discover").onclick = () => importPanel(x, item);
   setupPlayer(item, video);
 }
@@ -549,31 +540,23 @@ function route() {
     if (item?.added)
       el(".meta").insertAdjacentHTML("beforeend", `<span>${item.added} added in this tab</span>`);
     if (item) {
-      const bounded = mode === "replay";
-      const early = bounded ? report.quotes : launchQuotes(item);
-      const timing = el(".sampleTiming") || el(".meta");
-      if (!bounded && timing !== el(".meta")) {
-        timing.replaceChildren(early.length
-          ? "Archive · " + early.length + " creators in the first 25m"
-          : "Archive · First 25 minutes unavailable");
-      } else if (!bounded) {
-        timing.insertAdjacentHTML("beforeend", "<span>Archive · Repost times unknown</span>");
-      } else timing.prepend("First 25m · ");
-      if (bounded && item.verifiedEarly?.length && (item.review || item.verifiedEarly.length > early.length)) {
-        el(".sampleCount").textContent = reportTotal(item.launch);
-        const evidence = document.createElement("a");
-        evidence.href = "#quotes/" + id;
-        evidence.textContent = evidenceLabel(item.verifiedEarly);
-        const limit = item.verifiedEarly.length > early.length ? " · Replay covers " + early.length + " creators" : "";
-        timing.replaceChildren("First 25m · ", evidence,
-          " · Earliest found +" + runtime(early[0].delay) + limit);
-      }
-      if (early.length) timing.append(" · Earlier quotes may be missing");
-      if (bounded ? early.length < item.quotes.length || repostMix(item).count : early.length) {
-        const toggle = document.createElement("a");
-        toggle.href = (bounded ? "#sample/" : "#replay/") + id;
-        toggle.textContent = bounded ? "Archive" : "Replay first 25m";
-        timing.append(" · ", toggle);
+      const timing = el(".sampleTiming");
+      const all = mode === "sample" && item.quotes.length > launchQuotes(item).length;
+      if (timing) {
+        timing.prepend((all ? "All " + quoteLabel(item.quotes.length) : replayLabel(item)) + " · ");
+        const posts = evidencePosts(item);
+        if (posts.length > report.quotes.length) {
+          const evidence = document.createElement("a");
+          evidence.href = "#quotes/" + id;
+          evidence.textContent = evidenceLabel(posts);
+          timing.append(" · ", evidence);
+        }
+        if (launchQuotes(item).length < item.quotes.length) {
+          const toggle = document.createElement("a");
+          toggle.href = (all ? "#replay/" : "#sample/") + id;
+          toggle.textContent = all ? replayLabel(item) : "All " + quoteLabel(item.quotes.length);
+          timing.append(" · ", toggle);
+        }
       }
     }
     if (item && report.quotes[0]?.delay > 0 && el(".sampleTiming")) {
@@ -655,9 +638,9 @@ function importPanel(startUrl = "", base = null) {
  <div class="searchWindows"><span>Search X</span>
  <a id="beforeSearch" hidden ${external}>Earlier quotes ↗</a>
  <a id="shortSearch" ${external}>First 2m ↗</a>
- <a id="earlySearch" ${external}>First 25m ↗</a>
+ <a id="earlySearch" ${external}>First hour ↗</a>
  <a id="daySearch" ${external}>First day ↗</a></div>
- <p>${adding ? "Keep the " + base.quotes.length + " existing posts and add new quotes in this tab." : "Paste direct quote links from X or use the Grok prompt to find up to 25 early creators."}</p>
+ <p>${adding ? "New quotes join the " + base.quotes.length + " already here." : "Paste quote links from X, or ask Grok to find them."}</p>
  <button id="preview" aria-expanded="false" aria-controls="prompt">Preview prompt</button>
  <pre id="prompt" hidden></pre>
  <p id="copyStatus" role="status" hidden>Copy the selected prompt manually, then <a href="https://grok.com/" id="manualGrok" ${external}>open Grok ↗</a>.</p>
@@ -668,9 +651,9 @@ function importPanel(startUrl = "", base = null) {
  <div class="sectionLabel"><label for="quoteLinks">Quote links</label><span id="linkCount" role="status">Up to 25 links</span></div>
  <textarea id="quoteLinks" rows="4" placeholder="Paste Grok’s answer or links from X" spellcheck="false" maxlength="40000" aria-describedby="linkCount checkStatus"></textarea>
  <div id="batchHint" role="status" hidden></div>
- <button id="checkQuotes" class="boxed primary" disabled>Verify and replay →</button>
+ <button id="checkQuotes" class="boxed primary" disabled>Replay →</button>
  <div role="status" id="checkStatus"></div>
- <p>Only public post IDs go to <a href="https://github.com/FxEmbed/FxEmbed/wiki/Status-Fetch-API" ${external}>FxTwitter</a> for verification.</p>
+ <p>Post IDs are sent to <a href="https://github.com/FxEmbed/FxEmbed/wiki/Status-Fetch-API" ${external}>FxTwitter</a>.</p>
  <div class="returnLinks"><button id="backPrompt">← Back to prompt</button><a id="openGrok" href="https://grok.com/" ${external}>Open Grok ↗</a></div>
  </div>
  </div>
@@ -761,7 +744,7 @@ function importPanel(startUrl = "", base = null) {
         remainingCount = rest.length;
         rememberDraft();
       } else drafts.delete(draftKey);
-      const destination = adding ? (launchQuotes(expanded.get(launch.id)).length ? "#replay/" : "#sample/") + launch.id : "#local";
+      const destination = adding ? "#replay/" + launch.id : "#local";
       playOnArrival = destination;
       if (location.hash === destination) route();
       else location.hash = destination;
@@ -811,7 +794,7 @@ function importPanel(startUrl = "", base = null) {
     answers.removeAttribute("aria-invalid");
     const hint = el("#batchHint");
     hint.hidden = true;
-    check.textContent = adding || continuation ? "Verify and add →" : "Verify and replay →";
+    check.textContent = adding || continuation ? "Add quotes →" : "Replay →";
     status.textContent = "";
     check.disabled = true;
     count.textContent = "Up to 25 links";
@@ -820,7 +803,7 @@ function importPanel(startUrl = "", base = null) {
         const { ids, remaining, known } = quoteBatch(answers.value, selected.id, (base || continuation)?.quotes);
         const n = ids.length + remaining;
         count.textContent = n + (adding ? " new" : "") + (n === 1 ? " link" : " links");
-        if (remaining) check.textContent = "Verify first 25 →";
+        if (remaining) check.textContent = "Check first 25 →";
         hint.textContent = [
           known && known + " already in the replay.",
           remaining && (remaining === 1 ? "1 link stays" : remaining + " links stay") + " in your draft for the next check.",
@@ -864,9 +847,9 @@ function importPanel(startUrl = "", base = null) {
       ? "@" + item.launch.handle + " · " + dateLabel(item.launch.createdAt)
       : "Post " + post.id;
     const sample = el("#sampleReplay");
-    sample.href = "#sample/" + post.id;
+    sample.href = "#replay/" + post.id;
     sample.hidden = adding || !!continuation || !item?.quotes.length || location.hash === sample.hash;
-    if (!sample.hidden) sample.textContent = "View archive · " + quoteLabel(item.quotes.length);
+    if (!sample.hidden) sample.textContent = "View replay · " + replayLabel(item);
     updateLinks();
     el("#sourceEditor").hidden = true;
     el(".live").hidden = true;
@@ -896,7 +879,7 @@ function importPanel(startUrl = "", base = null) {
     el("#commandBox").hidden = !post;
     el("#copyCmd").textContent = "Copy command";
     if (!post) return;
-    const { start, end, url } = launchWindow(post.id);
+    const { start, url } = launchWindow(post.id, 60);
     const earlier = base?.launch.id === post.id && earlierWindow(post.id, base.quotes);
     el("#beforeSearch").hidden = !earlier;
     if (earlier) {
@@ -907,7 +890,7 @@ function importPanel(startUrl = "", base = null) {
     el("#earlySearch").href = url;
     el("#daySearch").href = launchWindow(post.id, 1440).url;
     el("#prompt").textContent =
-      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${start} to ${end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
+      `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${start}, starting with the first two minutes. Widen the interval until you have 25 distinct creators or run out of results. If results are capped, narrow the interval from launch before expanding it. Include replies that quote the post. Exclude replies without a quote, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
     el("#prompt").textContent += " Results may be newest first. Follow all available pages or move the end of the search back to the earliest result and repeat until you reach launch time or find no older results. Only then select the 25 earliest distinct authors.";
     if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =

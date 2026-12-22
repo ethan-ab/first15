@@ -287,12 +287,6 @@ aside {
 #repostProgress { font-variant-numeric: tabular-nums; }
 #openReposts span[aria-hidden] { font-size: 19px; }
 #openReposts svg, .repostSource svg { width: 16px; height: 16px; }
-#mix small {
-  margin-left: auto;
-  color: var(--quiet);
-  font-size: 12px;
-  font-weight: 450;
-}
 #canvas:has(#steps:not([hidden])) #viewport { top: 53px; }
 #steps {
   display: flex;
@@ -382,7 +376,6 @@ aside {
 .repostPeople small { display: block; color: var(--quiet); font-size: 13px; }
 @media (max-width: 600px) {
   #mix { padding: 3px 12px 6px; gap: 0 12px; }
-  #mix small { margin-left: 0; }
 }
 #canvas {
   position: relative;
@@ -583,9 +576,6 @@ output {
 .sampleTiming {
   flex-basis: 100%;
   font-variant-numeric: tabular-nums;
-}
-.sampleTiming.late {
-  color: #efc587;
 }
 .sampleTiming a {
   color: var(--lime);
@@ -1085,10 +1075,6 @@ dialog:has(#detailTitle.profile) {
   flex-basis: 100%;
   overflow-wrap: anywhere;
   font-size: inherit;
-}
-.quoteSource {
-  margin-top: 20px;
-  line-height: 1.5;
 }
 @media (hover: hover) and (pointer: fine) {
   .affiliation a:hover,

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../site/catalog.mjs";
 import { earlierWindow } from "../site/verify.mjs";
-import { directQuote, firstDayQuote, mergeProofs } from "../scripts/refresh-early.mjs";
-import { postMillis, launchQuotes } from "../lib/post-time.mjs";
+import { directQuote, mergeProofs } from "../scripts/refresh-early.mjs";
+import { postMillis, launchQuotes, earlyQuotes } from "../lib/post-time.mjs";
 import { collectWindows, searchWindows } from "../scripts/early-windows.mjs";
 
 const root = "2133230697686978860";
@@ -49,20 +49,23 @@ test("only direct quotes with the requested ID, exact parent and valid time are 
   const [id, t] = response(1500000, "creator");
   assert.equal(directQuote(id, t, launch).id, id);
   for (const patch of [
-    { id: root }, { quote: { ...t.quote, id } }, { replying_to_status: root }, { retweet: true },
+    { id: root }, { quote: { ...t.quote, id } }, { quote: undefined, replying_to_status: root }, { retweet: true },
     { quote: { ...t.quote, created_timestamp: t.created_timestamp } },
     { author: { ...t.author, id: "maker" } }, { author: { ...t.author, protected: true } },
     { created_timestamp: t.created_timestamp + 1 },
   ]) assert.equal(directQuote(id, { ...t, ...patch }, launch), null);
-  assert.equal(directQuote(...response(1500001, "late"), launch), null);
+  assert.ok(directQuote(...response(86400000 * 9, "late"), launch));
+  // A reply that also quotes the launch counts as a quote on X.
+  assert.ok(directQuote(id, { ...t, replying_to_status: root }, launch));
   assert.equal(directQuote(...response(-1, "early"), launch), null);
 });
 
-test("first-day archive links cannot extend a launch replay", () => {
-  const quote = firstDayQuote(...response(86400000, "late"), launch);
-  assert.ok(quote);
-  assert.deepEqual(launchQuotes({ launch, quotes: [quote] }), []);
-  assert.equal(firstDayQuote(...response(86400001, "later"), launch), null);
+test("first-day links extend the replay without counting as early evidence", () => {
+  const quote = directQuote(...response(86400000, "late"), launch);
+  assert.deepEqual(launchQuotes({ launch, quotes: [quote] }), [quote]);
+  assert.deepEqual(earlyQuotes({ launch, quotes: [quote] }), []);
+  const data = { launches: new Map([[root, launch]]), early: {}, samples: {}, archive: [] };
+  assert.equal(mergeProofs(data, [response(86400000, "late")]).added, 1);
 });
 
 test("Ideogram and Voyager retain the early quotes missed by samples starting over 20 hours late", () => {
@@ -78,12 +81,13 @@ test("Ideogram and Voyager retain the early quotes missed by samples starting ov
   }
 });
 
-test("Ava Studio's quote at 25m 22s stays in the archive and its earlier reply is excluded", () => {
+test("Ava Studio's quote at 25m 22s joins the replay and its earlier reply is excluded", () => {
   const item = catalog.find(s => s.launch.id === "2105336177939415072");
   assert.ok(!item.quotes.some(q => q.id === "2105337114372309136"));
   assert.ok(!item.verifiedEarly.some(([id]) => id === "2105337114372309136"));
   assert.ok(item.quotes.some(q => q.id === "2105342564886782368" && q.delay === 1522));
-  assert.ok(!launchQuotes(item).some(q => q.id === "2105342564886782368"));
+  assert.ok(launchQuotes(item).some(q => q.id === "2105342564886782368"));
+  assert.ok(!earlyQuotes(item).some(q => q.id === "2105342564886782368"));
 });
 
 test("the next search includes the entire earliest second to catch ties", () => {
@@ -103,7 +107,7 @@ test("the first 25 minutes and the full replay both require a direct parent", ()
       { id: other, handle: "reader", parentCheck: "provider" }] },
   };
   const invalid = mergeProofs(data, [[late, { ...post, quote: undefined }],
-    [other, { ...reply, replying_to_status: root }]]);
+    [other, { ...reply, quote: undefined, replying_to_status: root }]]);
   assert.deepEqual(invalid.conflicts, [{ id: late, root }, { id: other, root }]);
   assert.equal(invalid.upgraded, 0);
   assert.equal(data.samples[root].length, 2);
@@ -145,7 +149,7 @@ test("recovered video replays preserve early evidence and exclude rejected posts
     assert.equal(map.length, 25);
     assert.ok(map[0].delay <= first && map[24].delay <= last);
   }
-  const rejected = new Set(["2107894039626277339", "2112213110215921744", "2116249465439113663"]);
+  const rejected = new Set(["2107894039626277339", "2116249465439113663"]);
   for (const item of catalog) {
     assert.ok(!item.quotes.some(q => rejected.has(q.id)), item.launch.id);
   }

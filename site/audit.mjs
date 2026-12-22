@@ -1,4 +1,4 @@
-import { postMillis, elapsedSeconds, launchQuotes } from "../lib/post-time.mjs";
+import { postMillis, elapsedSeconds, earlyQuotes } from "../lib/post-time.mjs";
 import { repostMix } from "../lib/reposts.mjs";
 import { isClip } from "../lib/media.mjs";
 
@@ -35,7 +35,7 @@ export function auditCatalog(catalog, originals) {
     launches.add(id);
     let previous = postMillis(id);
     let verified = 0;
-    const window = launchQuotes(item);
+    const window = earlyQuotes(item);
     const early = window.length;
     let earlyVerified = 0;
     let longestGap = 0;
