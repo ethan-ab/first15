@@ -1,6 +1,6 @@
 {
   "name": "launchreplay",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "homepage": "https://ethan-ab.github.io/launchreplay/",
   "repository": "github:ethan-ab/launchreplay",
   "bugs": "https://github.com/ethan-ab/launchreplay/issues",
@@ -20,7 +20,7 @@
     "examples/demo.json",
     "docs/input*",
     "docs/cli.md",
-    "skills/first15/",
+    "skills/launchreplay/",
     "app.js",
     "style.css",
     "interactions.css",

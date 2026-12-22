@@ -71,4 +71,4 @@ This runs the offline tests, builds both outputs and tests both commands from a 
 
 ## Install the optional agent skill
 
-Copy the entire `skills/first15` directory into your agent's skills directory, such as `~/.codex/skills/first15` for Codex. Start a new session in this checkout and ask `$first15` to analyze a local file. The skill uses the CLI from the checkout.
+Copy the entire `skills/launchreplay` directory into your agent's skills directory, such as `~/.codex/skills/launchreplay` for Codex. Start a new session in this checkout and ask `$launchreplay` to analyze a local file. The skill uses the CLI from the checkout.
