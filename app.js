@@ -1,13 +1,3 @@
-function quoteSource(parentCheck, checkedVia) {
-  if (checkedVia === "getxapi") return parentCheck === "matched"
-    ? "Direct quote checked via GetXAPI" : "X search · direct quote checked via GetXAPI";
-  if (parentCheck === "direct") return "Direct quote checked via FxTwitter";
-  if (parentCheck === "search") return "X search · direct quote checked via FxTwitter";
-  if (parentCheck === "matched") return "AnyAPI · author and quoted post matched via FxTwitter";
-  if (parentCheck === "provider") return "AnyAPI only";
-  return "";
-}
-
 function shortTime(s) {
   if (!s) return "0";
   if (s >= 86400) return (s / 86400).toFixed(1) + "d";
@@ -26,7 +16,7 @@ function replayClock(quotes, repostCount = 0) {
   // Align every stop with all three speed increments, even at 4×.
   // Long user imports can have more events than fit into 500 frames.
   const stride = intervals ? Math.min(
-    4 * Math.ceil(6 * Math.max(intervals, repostCount) / intervals),
+    4 * Math.floor(6 * Math.max(intervals, repostCount) / intervals),
     intervals <= 125 ? 4 * Math.floor(125 / intervals) : 500 / intervals,
   ) : 0;
   const frames = stride * intervals;
@@ -76,17 +66,17 @@ function sampleCoverage(launch, quotes) {
   const n = quotes.length;
   const total = launch.quoteCount;
   const count = Number.isSafeInteger(total) && total >= n && total > 0
-    ? `${n} of ${total.toLocaleString("en-US")} reported quotes sampled`
-    : `${n} sampled quote${n === 1 ? "" : "s"}`;
-  if (!n) return { count, timing: "No quote data in this sample." };
+    ? `${n} of ${total.toLocaleString("en-US")} quotes`
+    : `${n} quote${n === 1 ? "" : "s"}`;
+  if (!n) return { count, timing: "No quotes yet" };
   const first = quotes[0].delay;
   const hours = Math.floor(first / 3600);
   const minutes = Math.floor(first % 3600 / 60);
   const elapsed = hours >= 24
     ? `${Math.floor(hours / 24)}d ${hours % 24}h ${minutes}m`
     : hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${first % 60}s` : first + "s";
-  const timing = "Earliest sampled quote +" + elapsed;
-  return { count, timing, late: first > 1500 };
+  const timing = "Starts at +" + elapsed;
+  return { count, timing };
 }
 
 function utcLabel(ms) {
@@ -318,7 +308,6 @@ function mountReport({
     $("#player small").textContent = "Quote replay";
   }
   installPickers(events.signal);
-  const verified = quotes.filter((q) => ["matched", "search", "direct"].includes(checks[q.id]?.parentCheck)).length;
   $(".meta").innerHTML =
     '<span class="sourceHandle">' + icon("x") +
     "@" +
@@ -328,7 +317,7 @@ function mountReport({
       : "") +
     (demo ? "<span>Fictional demo</span>" : `<span class="sampleCount">${coverage.count}</span>`) +
     (!demo && quotes.length
-      ? `<span class="sampleTiming${coverage.late ? " late" : ""}">${coverage.timing}${coverage.late ? " · Earlier activity unknown" : ""}${verified ? " · " + verified + " verified" : ""}</span>`
+      ? `<span class="sampleTiming">${coverage.timing}</span>`
       : "");
   const key = (q) => q.handle.toLowerCase();
   const launchStats = [
@@ -384,7 +373,7 @@ function mountReport({
   loadSaved();
   const playback = replayClock(quotes, mix.count);
   const duration = playback.end || 1;
-  const presets = [1500, 1800, 3600].filter((s) => s < duration);
+  const presets = [600, 1800, 3600].filter((s) => s < duration);
   const rings = snapshotOnly || !quotes.length || mix.count ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
@@ -527,15 +516,12 @@ function mountReport({
     dialog.scrollTop = 0;
   }
   const repostIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4-4 4 4M6 5v11a3 3 0 0 0 3 3h4M22 15l-4 4-4-4M18 19V8a3 3 0 0 0-3-3h-4"/></svg>';
-  const repostDetails = snapshotOnly
-    ? "X’s repost list gives no timestamps. Blue profiles show accounts in the archive."
-    : "X’s repost list gives no timestamps. The replay reveals blue profiles evenly in list order. Only quotes have recorded times.";
+  const repostDetails = "X doesn’t publish repost times" + (snapshotOnly ? "." : ", so the replay spaces them evenly.");
   if (mix.count) {
     const bar = $("#mix");
     bar.hidden = false;
     bar.innerHTML = `<span class="quoteKey"></span>
-      <button id="openReposts" aria-haspopup="dialog">${repostIcon}<span id="repostProgress"></span> <span aria-hidden="true">›</span></button>
-      <small>${snapshotOnly ? "Repost times unknown" : "Repost reveal is illustrative · Times unknown"}</small>`;
+      <button id="openReposts" aria-haspopup="dialog">${repostIcon}<span id="repostProgress"></span> <span aria-hidden="true">›</span></button>`;
     $("#openReposts").onclick = () => showReposts();
     $("#canvas").classList.add("mixed");
     $(".stats div small").textContent = "Quote authors";
@@ -543,13 +529,12 @@ function mountReport({
   function showReposts(person) {
     const rows = person ? [person] : mix.people;
     show(`<h2 id="detailTitle">${person ? "Reposted by" : "Reposts"}</h2>
-      <p>Sample of ${mix.count} accounts from ${fmt(mix.total)} reported reposts. ${repostDetails}</p>
+      <p>${mix.count} of ${fmt(mix.total)} reposts. ${repostDetails}</p>
       <div class="repostPeople">${rows.map((p) => `<a href="https://x.com/${p.handle}" target="_blank" rel="noopener noreferrer">${portrait(p)}<span>${esc(p.name)}<small>@${p.handle}</small></span>${icon("external")}</a>`).join("")}</div>
       ${demo ? "" : `<a class="repostSource" href="${link(launch)}/retweets" target="_blank" rel="noopener noreferrer">View reposts on X ${icon("external")}</a>`}`);
   }
   function inspect(q) {
     const original = q === launch;
-    const source = quoteSource(checks[q.id]?.parentCheck, checks[q.id]?.checkedVia);
     const title = `<div class="profile" id="detailTitle">${profile(q)}</div>`;
     show(`${demo ? title : `<a class="profileLink" href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">${title}</a>`}
   ${publicationTime(q)}
@@ -569,7 +554,6 @@ function mountReport({
   ${Object.hasOwn(profiles, q.handle) && profiles[q.handle] !== proofFor(q)?.evidence ? `<div class="profileContext">Public profile · ${esc(profiles[q.handle])}</div>` : ""}
   <div class="detailActions">${original ? "" : saveButton(q, true)}
   ${demo ? "" : `<a href="${link(q)}" target="_blank" rel="noopener">View on X ${icon("external")}</a>`}</div>
-  ${source ? `<small class="quoteSource">${esc(source)}</small>` : ""}
   ${
     original
       ? ""
@@ -608,11 +592,10 @@ function mountReport({
   });
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
-<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} ${snapshotOnly ? "This archive can include later posts. Open a quote to see when it was published." : "Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote."} Larger quote portraits indicate more views.</p>
-<p>${mix.count ? repostDetails + " Quotes take priority in the 25 spots. The mixed feed alternates quotes and reposts. Sorting by time or engagement ranks quotes first. Creator stats and CSV cover quotes only." : snapshotOnly ? "The map shows up to 25 distinct quote authors. Positions do not indicate posting times." : "The dotted rings estimate quote times. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
-<p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
-<p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
-<p>${snapshotOnly ? "" : "Playback speeds through gaps between sampled quotes. The slider shows elapsed time since launch. Use the arrows to step through recorded quotes. "}Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
+<p>${demo ? "Fictional demo. " : ""}${quotes.length ? "Each portrait is a creator who quoted the launch, placed by how soon they posted. Larger portraits have more views." : "Each portrait is an account that reposted the launch."}${demo ? "" : " X doesn’t list every quote, so some may be missing."}</p>
+${mix.count ? `<p>${repostDetails}</p>` : ""}
+<p>Affiliations come from public bios and posts. Open a creator to see the source.</p>
+<p>Saved creators and notes stay in this browser.</p>`);
   function highlight(i) {
     document.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
     if (i != null)
@@ -636,8 +619,8 @@ function mountReport({
       `${saveButton(q)}${disclosureLabel(q)}<p>${excerpt(q)}</p>${metrics(q)}</article>`);
     const activity = mix.count ? activityFeed(quoteRows, repostRows.slice(0, visibleReposts), $("#sort").value) : quoteRows;
     const empty = quotes.length
-      ? `<div class="empty">No sampled quotes yet. Earlier activity is unknown.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to ${clock(quotes[0].delay)}</button></div>`
-      : '<div class="empty">No direct quote posts in this snapshot.</div>';
+      ? `<div class="empty">No quotes yet.<br><button class="boxed" data-jump="${quotes[0].delay}">Jump to ${clock(quotes[0].delay)}</button></div>`
+      : '<div class="empty">No quotes yet.</div>';
     feed.innerHTML = (rows.length ? "" : empty) + activity.join("");
     if (rows.length > feedLimit) {
       const more = document.createElement("button");
@@ -762,7 +745,7 @@ function mountReport({
     const gap = first > 0 && !demo
       ? `<div class="coverageGap" style="width:${100 * first / duration}%" aria-hidden="true"></div>`
       : "";
-    if (gap) range.setAttribute("aria-description", coverage.timing + ". Earlier activity unknown.");
+    if (gap) range.setAttribute("aria-description", coverage.timing);
     const bins = timelineBins(quotes, duration);
     const peak = Math.max(1, ...bins.map((bin) => bin.count));
     $("#events").innerHTML = gap + bins
@@ -922,7 +905,7 @@ function mountReport({
     firstButton.setAttribute("aria-pressed", early);
     disclosureButton.hidden = shortlist || !disclosuresAvailable;
     $("#coverage").textContent = [
-      !shortlist && early && creators.size > 25 && "Earliest sampled post per creator",
+      !shortlist && early && creators.size > 25 && "First quote per creator",
       affiliationSummary(rows, relationship),
     ].filter(Boolean).join(" · ");
     $(".listHead h2").textContent = shortlist ? "Saved creators" : "Creators";
@@ -992,16 +975,13 @@ function mountReport({
   );
   $("#export").onclick = () => {
     const rows = tab === "map" ? visible() : tableRows();
-    const includeSource = quotes.some((q) => checks[q.id]?.parentCheck);
     const csv = [
       "Creator,Followers,Quote views,Likes,Delay in seconds,Post,Company handle,Affiliation,Source" +
-        (includeSource ? ",Quote source" : "") +
         ",Launched at (UTC),Posted at (UTC)" +
         (tab === "saved" ? ",Saved at (UTC),Private note" : ""),
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
         columns.push(organization(q), relationship(q), sourceURL(q));
-        if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck, checks[q.id]?.checkedVia));
         for (const post of [launch, q]) {
           const ms = demo ? NaN : published(post);
           columns.push(Number.isFinite(ms) ? new Date(ms).toISOString() : "");

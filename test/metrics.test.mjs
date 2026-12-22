@@ -47,13 +47,13 @@ test("rankings compare freshly captured counts and leave out undated ones", () =
   const row = (it) => stats(it).find((r) => r.label === "Bookmarks");
   assert.deepEqual([row(items[2]).rank, row(items[2]).count, row(items[2]).median], [1, 3, 15]);
   assert.equal(row(stale).median, 20);
-  assert.equal(rankText(items[2], row(items[2])), "#1 of 3 by bookmarks per view in the three-month sample.");
-  assert.match(rankText(stale, row(stale)), /^Not ranked/);
+  assert.equal(rankText(items[2], row(items[2])), "#1 of 3 by bookmarks per view among recent launches.");
+  assert.equal(rankText(stale, row(stale)), "");
 });
 
 test("the page states a capture date only when one was recorded", () => {
   const { captureText } = helpers([item("1", 1)]);
-  assert.match(captureText({ capturedAt, snapshot: "2026-12-21" }), /FxTwitter.*captured Dec 21, 2026/);
-  assert.match(captureText({ snapshot: "2026-10-27" }), /captured Oct 27, 2026/);
-  assert.match(captureText({}), /capture date unknown/);
+  assert.equal(captureText({ capturedAt, snapshot: "2026-12-21" }), "Metrics from Dec 21, 2026");
+  assert.equal(captureText({ snapshot: "2026-10-27" }), "Metrics from Oct 27, 2026");
+  assert.equal(captureText({}), "");
 });

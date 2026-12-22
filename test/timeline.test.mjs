@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { catalog } from "../site/catalog.mjs";
-import { launchQuotes } from "../lib/post-time.mjs";
+import { launchQuotes, earlyQuotes } from "../lib/post-time.mjs";
 import { libraryReport } from "../site/verify.mjs";
 import { repostMix, revealedReposts } from "../lib/reposts.mjs";
 
@@ -46,34 +46,37 @@ test("every launch reaches each recorded second at all playback speeds", () => {
   }
 });
 
-test("the launch view never pads a sparse sample with later posts", () => {
+test("a replay covers the first 25 creators, however long they took to quote", () => {
   for (const item of catalog) {
+    assert.deepEqual(launchQuotes(item), item.quotes, item.launch.id);
     const origin = BigInt(item.launch.id) / 4194304n;
-    const expected = item.quotes.filter(q => BigInt(q.id) / 4194304n - origin <= 1500000n);
-    assert.deepEqual(launchQuotes(item), expected);
+    assert.deepEqual(earlyQuotes(item), item.quotes.filter(q => BigInt(q.id) / 4194304n - origin <= 1500000n));
   }
   const launch = { id: "2133217799464165405" };
-  const quotes = [1500000n, 1500001n].map(ms => ({ handle: String(ms), id: String(BigInt(launch.id) + (ms << 22n)) }));
-  assert.deepEqual(launchQuotes({ launch, quotes }), [quotes[0]]);
-  const batch = ["A", "a", ...Array.from({ length: 28 }, (_, i) => String(i))].map((handle, i) => ({
-    handle, id: String(BigInt(launch.id) + (BigInt(i + 1) << 22n)),
-  }));
+  const at = (ms, handle) => ({ handle, id: String(BigInt(launch.id) + (BigInt(ms) << 22n)) });
+  const quotes = [at(1500000, "a"), at(1500001, "b"), at(86400000 * 9, "c")];
+  assert.deepEqual(launchQuotes({ launch, quotes }), quotes);
+  assert.deepEqual(earlyQuotes({ launch, quotes }), [quotes[0]]);
+  const batch = ["A", "a", ...Array.from({ length: 28 }, (_, i) => String(i))].map((handle, i) => at((i + 1) * 600000, handle));
   assert.deepEqual(launchQuotes({ launch, quotes: batch }), [batch[0], ...batch.slice(2, 26)]);
 });
 
-test("library routes never play late samples or untimed reposts", () => {
+test("library routes play every sampled quote and fill free spots with reposts", () => {
   for (const item of catalog) {
-    const early = launchQuotes(item);
-    const replay = libraryReport(item, "replay");
-    const archive = libraryReport(item, "sample");
-    assert.equal(Boolean(replay), Boolean(early.length), item.launch.id);
-    if (replay) {
-      assert.deepEqual(replay.quotes, early);
-      assert.equal(repostMix(replay).count, 0);
+    const mix = repostMix(item);
+    for (const mode of ["replay", "sample"]) {
+      const report = libraryReport(item, mode);
+      assert.equal(Boolean(report), Boolean(item.quotes.length || mix.count), item.launch.id);
+      if (!report) continue;
+      assert.deepEqual(report.quotes, item.quotes);
+      assert.equal(repostMix(report).count, mix.count);
+      // Without a single timed quote there is nothing to play.
+      assert.equal(report.snapshotOnly, !item.quotes.length);
     }
-    assert.equal(Boolean(archive), Boolean(item.quotes.length || repostMix(item).count));
-    if (archive) assert.equal(archive.snapshotOnly, true);
   }
+  const eleven = catalog.find(s => s.launch.id === "2112550782063247521");
+  assert.equal(libraryReport(eleven, "replay").quotes.length, 25);
+  assert.equal(libraryReport(eleven, "launch"), null);
 });
 
 test("reviewed videos require a direct link before counting a creator", () => {
@@ -83,7 +86,7 @@ test("reviewed videos require a direct link before counting a creator", () => {
     id: String(BigInt(launch.id) + (ms << 22n)),
   }));
   const checks = Object.fromEntries(quotes.map(({ id }, i) =>
-    [id, { parentCheck: ["provider", "matched", "direct", "search", "matched"][i] }]));
+    [id, { parentCheck: ["provider", "matched", "direct", "search", "provider"][i] }]));
   const item = { launch, quotes, review: { original: true, search: "partial" } };
   assert.deepEqual(launchQuotes(item), []);
   assert.deepEqual(launchQuotes({ ...item, checks }), quotes.slice(1, 4));

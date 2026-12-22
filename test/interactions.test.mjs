@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { launchQuotes } from "../lib/post-time.mjs";
+import { repostMix } from "../lib/reposts.mjs";
 import { quoteBatch, postLink, extendReplay, launchWindow } from "../site/verify.mjs";
 
 const root = "2000000000000000000";
@@ -62,15 +64,13 @@ test("X search uses the post time in UTC and newest-first results are batched ol
   assert.deepEqual(batch.rest, links.slice(26));
 });
 
-test("late samples are flagged, stale aggregate counts are omitted and missing data stays unknown", () => {
+test("coverage counts stay short, stale aggregate counts are omitted and missing data stays unknown", () => {
   const coverage = vm.runInNewContext(readFileSync(new URL("../app.js", import.meta.url), "utf8") + "\nsampleCoverage");
   const late = coverage({ quoteCount: 4220 }, [{ delay: 185580 }]);
-  assert.equal(late.count, "1 of 4,220 reported quotes sampled");
-  assert.equal(late.timing, "Earliest sampled quote +2d 3h 33m");
-  assert.equal(late.late, true);
-  assert.equal(coverage({}, [{ delay: 1500 }]).late, false);
-  assert.equal(coverage({ quoteCount: 1 }, [{ delay: 1 }, { delay: 2 }]).count, "2 sampled quotes");
-  assert.equal(coverage({}, []).timing, "No quote data in this sample.");
+  assert.equal(late.count, "1 of 4,220 quotes");
+  assert.equal(late.timing, "Starts at +2d 3h 33m");
+  assert.equal(coverage({ quoteCount: 1 }, [{ delay: 1 }, { delay: 2 }]).count, "2 quotes");
+  assert.equal(coverage({}, []).timing, "No quotes yet");
 });
 
 test("the first batch skips duplicates, the original and archived links, preserving overflow in order", () => {
@@ -131,7 +131,8 @@ test("adding quotes preserves provenance, orders new posts and cannot cross laun
 
 function libraryHelpers(items) {
   const source = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
-  return vm.runInNewContext(source.split("host.addEventListener(")[0] + "\n({ stats, periodLabel })", {
+  return vm.runInNewContext(source.split("host.addEventListener(")[0] + "\n({ stats, periodLabel, replayLabel })", {
+    launchQuotes, repostMix,
     document: { getElementById: (key) => key === "catalog"
       ? { textContent: JSON.stringify(items) }
       : { cloneNode: () => ({}) } },
@@ -148,6 +149,24 @@ test("the library reports the available dates in the selected month, in UTC", ()
   assert.match(periodLabel("December"), /^Dec 1\s*–\s*21, 2026$/);
   assert.equal(periodLabel("November"), "Nov 30, 2026");
   assert.equal(periodLabel("October"), "October");
+});
+
+test("labels say First only for a full 25 and All only when X reports nothing more", () => {
+  const { replayLabel } = libraryHelpers([base]);
+  const item = (n, m, quoteCount, reposts = m) => ({
+    launch: { id: root, handle: "maker", quoteCount }, reposts,
+    quotes: Array.from({ length: n }, (_, i) => ({ id: String(BigInt(root) + (BigInt(i + 1) << 22n)), handle: "q" + i })),
+    reposters: Array.from({ length: m }, (_, i) => ({ handle: "r" + i, name: "R" })),
+  });
+  assert.equal(replayLabel(item(25, 0, 900)), "First 25 quotes");
+  assert.equal(replayLabel(item(10, 15, 10, 40)), "First 10 quotes + 15 reposts");
+  assert.equal(replayLabel(item(12, 6, 12)), "All 12 quotes + 6 reposts");
+  assert.equal(replayLabel(item(12, 6, 14)), "12 quotes + 6 reposts");
+  assert.equal(replayLabel(item(12, 6, 12, 9)), "12 quotes + 6 reposts");
+  assert.equal(replayLabel(item(1, 0, 1)), "1 quote");
+  assert.equal(replayLabel(item(0, 3, 0)), "All 3 reposts");
+  assert.equal(replayLabel(item(0, 25, 0, 40)), "25 reposts");
+  assert.equal(replayLabel(item(0, 0, 0)), "");
 });
 
 test("returning to the breakdown after extending a replay keeps the original benchmarks", () => {

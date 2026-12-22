@@ -4,15 +4,13 @@ import { postMedia } from "../lib/media.mjs";
 import { postMillis, elapsedSeconds, launchQuotes } from "../lib/post-time.mjs";
 import { repostMix } from "../lib/reposts.mjs";
 
-// A stale replay link with no early evidence returns to the breakdown.
-// Repost accounts have no timestamps and belong only in the archive.
+// #replay plays the first 25 creators. #sample also keeps the extra posts
+// added in this tab. Reposts fill free spots but have no time to play back.
 export function libraryReport(item, mode) {
-  if (!item) return null;
-  if (mode === "sample" && (item.quotes.length || repostMix(item).count))
-    return { ...item, snapshotOnly: true };
-  if (mode !== "replay") return null;
-  const quotes = launchQuotes(item);
-  return quotes.length ? { ...item, quotes, reposters: [] } : null;
+  if (!item || !["replay", "sample"].includes(mode)) return null;
+  const quotes = mode === "sample" ? item.quotes : launchQuotes(item);
+  if (!quotes.length && !repostMix(item).count) return null;
+  return { ...item, quotes, snapshotOnly: !quotes.length };
 }
 
 // Public links only. Ignore model-written handles, metrics, relationship claims and timestamps.
@@ -285,7 +283,7 @@ export async function verifyLinks(original, ids, read, progress = () => {}, comp
       if (
         !valid(t) ||
         t.id !== id ||
-        t.quote?.id !== original || t.replying_to_status || t.retweet || t.reposted_by ||
+        t.quote?.id !== original || t.retweet || t.reposted_by ||
         (launch.author.id && t.author.id === launch.author.id) ||
         t.author.screen_name.toLowerCase() === root.handle.toLowerCase() ||
         postMillis(id) < postMillis(original)

@@ -336,7 +336,7 @@ test("replays use attributed, deduplicated quotes and real profile image URLs", 
       if (early[root] === sample) {
         assert.equal(q.parentCheck, "search");
         const dt = (BigInt(q.id) >> 22n) - (BigInt(root) >> 22n);
-        assert.ok(dt >= 0n && dt <= 86400000n);
+        assert.ok(dt >= 0n);
       } else assert.ok(["matched", "provider"].includes(q.parentCheck));
       assert.ok(!postIds.has(q.id));
       postIds.add(q.id);
@@ -383,12 +383,9 @@ test("quote provenance survives mixed samples independently of profile or affili
   assert.deepEqual(output.quotes, quotes);
 
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
-  const source = vm.runInNewContext(app + "\nquoteSource");
-  assert.match(source(output.checks[matched.id].parentCheck), /matched via FxTwitter/);
-  assert.match(source("matched", "getxapi"), /checked via GetXAPI/);
-  assert.match(source("search", "getxapi"), /checked via GetXAPI/);
-  assert.equal(source(output.checks[provider.id].parentCheck), "AnyAPI only");
-  assert.equal(source(output.checks[legacy.id]?.parentCheck), "");
+  const ui = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
+  // How each quote was checked stays in the data. The interface shows the quotes.
+  assert.doesNotMatch(app + ui, /AnyAPI|GetXAPI|checked via|may be missing<|illustrative|Earlier activity unknown/);
   checks[provider.id].parentCheck = "verified";
   assert.throws(() => playground([input]), /Invalid quote parent check/);
 });
@@ -414,4 +411,9 @@ test("catalog escapes script delimiters and ignores extra fields", () => {
       },
     ]),
   );
+});
+
+test("replay labels count quotes and reposts instead of minutes", () => {
+  const source = readFileSync(new URL("../site/playground.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /25 ?m\b|25 minutes/i);
 });
