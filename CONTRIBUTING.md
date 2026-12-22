@@ -2,34 +2,23 @@
 
 Use Node.js 22 or newer and run commands from the repository root. LaunchReplay uses ES modules and has no dependencies. Skip the install step.
 
-## Work offline
+## Start here
 
-Save this synthetic example as `input.json` outside version control.
+1. Fork the repository, clone your fork and create a branch from `main`.
+2. Run `npm run build` and open `dist/LaunchReplay.html` to try the fictional example.
+3. For library changes, run `npm run demo` and open `dist/site/index.html`. The build works offline. Opening the library can load remote media.
+4. Reproduce the behavior with a small fixture. Run a focused test with, for example, `node --test test/cli.test.mjs`.
 
-```json
-{
-  "launch": {"id":"100","handle":"demo","name":"Demo","body":"We shipped!"},
-  "quotes": [
-    {"id":"101","handle":"reader","name":"Reader","body":"Trying it today.",
-     "delay":90,"likes":3,"views":120,"followers":450,"verified":false,"quotedId":"100"}
-  ]
-}
-```
+## Where to make changes
 
-Keep IDs as strings. A launch may also include `title` and `createdAt`. Quote fields `verified` and `quotedId` are optional. Measure `delay` in seconds from launch, so 90 means one minute and 30 seconds.
+| Area | Start with |
+| --- | --- |
+| Commands and live X requests | [CLI entry point](bin/launchreplay.mjs), [X client](lib/x.mjs) |
+| Snapshot validation and comparisons | [Normalizer](lib/normalize.mjs), [comparison](lib/compare.mjs), [input schema](docs/input.schema.json) |
+| Offline reports | [HTML renderer](lib/report.mjs), [template](lib/template.html), [interactions](app.js), [styles](style.css) |
+| Public library | [Catalog](site/catalog.mjs), [verification](site/verify.mjs), [interface](site/playground.js), [audit](site/audit.mjs) |
 
-```sh
-node bin/first15.mjs analyze input.json --out report.html
-node bin/first15.mjs compare a.json b.json
-```
-
-Inspect the HTML locally. Comparison takes two or more files in the same format and writes JSON to stdout. Keep diagnostics on stderr.
-
-For live analysis, the CLI reads `X_BEARER_TOKEN` from the environment. Confirm authorization and expected charges before a live run. Replace the sample URL and set `--max-pages N` to limit pagination.
-
-```sh
-node bin/first15.mjs analyze https://x.com/handle/status/id --out report.html --max-pages 1
-```
+Use the [minimal JSON example](docs/input.md) or [fictional launch](examples/demo.json) for offline work. Keep comparison JSON on stdout and diagnostics on stderr. Live X requests are optional and can incur charges. See the [CLI guide](docs/cli.md#fetch-from-x).
 
 ## Adding a launch preview
 
@@ -54,10 +43,10 @@ The first command sends each public post ID to FxTwitter and stores the counts w
 - Run the checks below and include the results alongside a short description of the change. Generated HTML stays outside version control.
 
 ```sh
-npm test
-npm run build
-npm run demo
+npm run check
 ```
+
+This runs the offline tests, builds both outputs and tests both commands from a packed tarball. CI checks Node.js 22 and 24. A successful push to `main` publishes only `dist/site` to GitHub Pages.
 
 ## Install the optional agent skill
 

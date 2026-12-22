@@ -1,141 +1,66 @@
 # LaunchReplay
 
-See who quoted an X launch, what they wrote and how soon they posted. Compare launches to find creators who show up repeatedly.
+[![Tests and Pages](https://github.com/ethan-ab/launchreplay/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/ethan-ab/launchreplay/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-31734a)](LICENSE)
 
-**[Browse the launch library](https://ethan-ab.github.io/first15/)** · [Replay Treg’s launch](https://ethan-ab.github.io/first15/#replay/2134967586010054736) · [Input format](docs/input.md)
+Replay the first minutes of a launch on X. See who quoted the announcement, read what they wrote, and compare launches to find creators who covered more than one.
 
-Explore 2,593 X launch posts from 1,687 accounts published September 21 through December 21, 2026. **All dates** includes 20 earlier launches. Search by company or handle and compare engagement per 10,000 views. Quote sorting includes only launches with published quote counts. Individual quote replays require direct post links.
+**[Browse the library](https://ethan-ab.github.io/launchreplay/)** · [Replay Treg’s launch](https://ethan-ab.github.io/launchreplay/#replay/2134967586010054736) · [Download the audit CSV](https://ethan-ab.github.io/launchreplay/launch-audit.csv)
 
-![LaunchReplay launch library showing the original previews and engagement counts](docs/library.png)
+[![LaunchReplay library with launch previews, date filters and engagement counts](docs/library.png)](https://ethan-ab.github.io/launchreplay/)
 
-## Replay timing
+## Try a replay
 
-The clock and slider show elapsed time since the original X post. Playback speeds through gaps between sampled quotes. Use the arrows beside the quote count to step to the previous or next sampled time, or drag the slider to inspect any point. Quotes in the same second appear together. The replay ends at the last sampled quote. A gap means the sample contains no quotes for that interval. Other activity may be missing.
+Open the [sample replay](https://ethan-ab.github.io/launchreplay/#replay/2134967586010054736) and drag the timeline to the first two minutes. Select a portrait to read the quote, then open **Creators → Earliest** to see each account’s first sampled post.
 
-The [December collection](https://ethan-ab.github.io/first15/#december) includes 496 launches. The [Funding filter](https://ethan-ab.github.io/first15/#funding) highlights 73 original announcements from companies and founders. Dates refer to publication on X. Amounts and stages reflect what the authors reported. Discovery sources include [Doomers](https://doomers.ai/launches/2026-12), [Launch Archive](https://launcharchive.ai/startup-launches/2026/december) and public X searches.
+Green profiles represent direct quotes. Blue profiles represent reposts with unknown timestamps. Only quotes contribute to the timeline and creator statistics. Gaps can reflect missing data, and repeated appearances don’t establish sponsorship.
 
-## Quotes and reposts
+## Run offline
 
-**First 25m** shows up to 25 distinct quote authors found within 25 minutes of the announcement. The library checks both post IDs to the millisecond. **Full sample** includes any later posts and untimed repost accounts within the same 25 places. If the archive only has later quotes, the breakdown links to that sample and explains the gap. Neither view establishes the first 25 people on X.
-
-The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/first15/#sample/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
-
-Use [Repost accounts](https://ethan-ab.github.io/first15/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Reported totals without profiles stay in the breakdown.
-
-The map and activity feed reveal blue profiles gradually in list order. Repost times are unknown, so this animation is illustrative. Selecting **All** shows the full sample. Only quotes contribute to the timeline, creator stats and replay CSV.
-
-## Find up to 25 early creators
-
-1. Open a launch and select **Find who quoted this**, or choose **Analyze a launch**, paste a public X post link and select **Continue**.
-2. Under **Search X**, start with **First 2m** for busy launches. Expand to **First 25m** or **First day** as needed. Copy direct post links into **Paste quote links**. You can also use **Copy prompt & open Grok** and bring the answer from [Grok](https://grok.com/) back to LaunchReplay. Free Grok usage has limits.
-3. Select **Verify and replay**. LaunchReplay sends only public status IDs to [FxTwitter](https://github.com/FxEmbed/FxEmbed/wiki/Status-Fetch-API) for lookup. It checks up to 25 links at a time, oldest first. It excludes replies, reposts, self-quotes and posts whose quoted ID does not match the launch. The verifier uses the returned account, text and metrics. It ignores descriptions generated by Grok.
-4. Choose **Creators → Earliest** to see the first sampled post per account. Larger replays offer **First 25 creators**. The map time also applies to Creators, Saved and the CSV. Select the time chip to restore the full timeline.
-
-Use **Find more quotes** on a launch to extend its existing replay. LaunchReplay skips duplicates and checks up to 25 new links at a time. Select **Check more** on the replay to continue with the remaining links. Drafts and additional quotes stay in memory until you refresh or close the tab. Bookmarks and notes stay in browser storage.
-
-## How affiliations work
-
-The checker starts from the launch author. It recognizes [official company accounts and reviewed announcements](site/organizations.mjs). On a personal account, it can also match a company mentioned in the original post to a single explicit founder or CEO role in the author’s bio. A company name in a title is insufficient.
-
-The same rules run on the archive and on newly verified links. A role needs a [reviewed source](site/roles.mjs) matching the organization, handle and display name, or an explicit statement in the available English profile or quote. The archive retains excerpts and selected evidence, so many full bios are unavailable. Self-reported roles can change. Select the source beside a label to inspect the evidence.
-
-Official accounts, staff, former staff and outside relationships are counted separately. A denial stays visible on the post but does not count as an affiliation. No label means there is insufficient evidence. Neither a quote nor a role establishes paid promotion.
-
-## Explore collected quotes
-
-Open [Quote replay](https://ethan-ab.github.io/first15/#replays) for sampled launches or [Affiliations](https://ethan-ab.github.io/first15/#disclosures) for launches with a public relationship statement. Select a creator to see the quote source, the evidence for any role, and links to X. The CSV includes the quote source when available.
-
-The December 21, 2026 collection used up to two pages from [AnyAPI's X quote endpoint](https://getanyapi.com/api/twitter/quotes) per sampled launch, prioritizing high-view posts. We sorted by publication time, excluded the launch account and selected the earliest returned post per creator for up to 25 accounts. Earlier posts can fall outside those pages. The [Treg replay](https://ethan-ab.github.io/first15/#replay/2134967586010054736) applies the same limit after merging its 18 archived quotes with the new sample.
-
-We searched public X posts for launches whose samples started at least a day late, then revisited busy launches with shorter gaps and some without a sample. We searched the first 25 minutes, narrowing the window for busy launches and widening it to the first day for some empty searches. We checked each new post and its quoted launch ID with FxTwitter before combining the results with the original sample. The [Claude widgets replay](https://ethan-ab.github.io/first15/#replay/2132534213522149429) includes 25 creators from the first two minutes. The [DeepMind replay](https://ethan-ab.github.io/first15/#replay/2130347348953845824) includes 25 in the first nine minutes.
-
-The replay tracks **quote posts**. Replies are a separate metric. The striped interval marks the time before the earliest sampled quote. A gap can mean missing data. Neither search nor a limited page of results establishes the first 25 creators on X. Reported totals can change and include posts outside the sample.
-
-**X search** identifies direct quotes found in the time window and verified via FxTwitter. **Cross-checked** means FxTwitter returned the same quote ID, quoted launch ID and creator handle as AnyAPI. **AnyAPI only** means the quote came from the provider's results without a separate match. We excluded conflicting results. Launch handles reflect the archive and can change. Post IDs identify the original launch.
-
-Open **Creators → Affiliations** in a replay to isolate public statements when available. Profiles come from [AnyAPI](https://getanyapi.com/api/twitter/profile) and FxTwitter. A missing portrait displays initials. Role descriptions reflect public statements at collection time and cannot establish employment on the launch date, payment or independence.
-
-The separate local JSON import keeps files on your device. The [offline demo](https://github.com/ethan-ab/first15/releases/latest/download/First15.html) uses fictional test data.
-
-## Data sources and coverage
-
-[Download the full launch audit](https://ethan-ab.github.io/first15/launch-audit.csv). Each row links to the original X post and the first and last sampled quotes, if available. It lists the media type, timestamp source, account image, sample size, verified quote count and longest gap between sampled quotes. The audit covers the published library. Quotes added in your browser stay in that tab.
-
-The launch time is the publication time of the linked X announcement. A product can ship on a different date. Each build derives UTC times from X post IDs and checks them against the saved original-post timestamps where available. Delays use whole seconds elapsed between the two millisecond timestamps. Open a post to see UTC and local time. If the first sample starts more than 25 minutes after the announcement, **Find earlier quotes** lets you look for missing posts.
-
-Launch images come from the original author’s X profile, including personal accounts for founder-led launches. When the original is unavailable, the library can use a saved profile image or an account lookup via Unavatar with generated fallbacks disabled. An account's image and handle can change.
-
-The library is a dated sample of launch posts, including features and models. Multiple launches can belong to one company. The December 21 import matches posts by status ID, removes repeated titles from the new entries and derives UTC publication dates from X IDs. Views, likes, quotes, reposts, replies and bookmarks are read from X by post ID through FxTwitter, and each launch records when that happened. Posts that are no longer available keep their last known counts, are marked accordingly and stay out of the rankings. The main view compares each action with the other launches in the three-month window. Earlier entries use the full library. Counts keep growing after capture, and older posts have had more time to collect them. A video length filter only includes known durations.
-
-Open [Videos](https://ethan-ab.github.io/first15/#videos) for launches with a direct X MP4. Cards load only previews. Open a launch for playback and use **All dates** to include older videos. GIFs appear in the full library and loop silently unless you prefer reduced motion. Tap an animation to pause or resume it.
-
-The catalog links to the original files on X. A clip can disappear after collection. If a clip is missing or fails to load, you can follow the source link or use the video lookup button when offered. That button sends the public post ID to FxTwitter. The player accepts only an attachment returned for that exact post.
-
-For a new analysis, select the original post at the center of the replay map to see its attachment. LaunchReplay uses the photo or video returned during verification. Local JSON reports stay offline.
-
-The library includes filtered and reformatted data from [Gridd's launch tracker](https://gridd.agency/launches) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with new rankings and rates calculated by LaunchReplay. Other sources include [Doomers AI](https://doomers.ai/launches), [animatiQ](https://animatiq.ai/launch-directory), [Kuchi](https://kuchi.kalarislabs.com/videos) and public posts via FxTwitter. Each launch links to its original X post and credits its source. Remote images from X, Kuchi and Unavatar may become unavailable.
-
-## Create a report
-
-Use Node.js 22 or later. The CLI has no runtime dependencies.
+You need **Node.js 22 or newer**. The example uses fictional data and requires no install step, API key or X account.
 
 ```sh
-git clone https://github.com/ethan-ab/first15.git
-cd first15
-node bin/first15.mjs analyze examples/demo.json --out reports/demo.html
-```
-
-Open the resulting HTML file. Use the timeline to replay the launch, click a portrait to read a quote, or switch to **Creators** to sort posts by time, views, likes and follower count. Save creators and add notes for later.
-
-- Earlier posts sit closer to the center. The time scale expands the early minutes and adjusts positions to reduce collisions. Click a post for the exact delay.
-- The map draws the first 100 posts. The feed loads more in groups of 100. Totals and CSV cover the full selection. Several posts can belong to one creator.
-- Saved creators and notes are scoped to a launch in the current browser. Storage availability for local files varies. Each save records its date. Creators saved before dates were recorded have none. Export the Saved CSV to keep notes, save dates and UTC post times. Unbookmarking retains the note locally.
-
-### Use your own data
-
-Pass a local snapshot following the [input format](docs/input.md). Use string IDs and delays in seconds. A report can contain up to 5,000 quote posts. When only aggregate launch counts are available, the report shows the original post and explains the missing quote data.
-
-To include portraits you have permission to share, add `--avatars path/to/directory`. LaunchReplay reads only matching `HANDLE.jpg` filenames containing JPEG or PNG images, up to 512 KB each and 8 MB total. Otherwise it generates initials. Reports embed all included post data and portraits, even when filtered. Review them before sharing.
-
-### Fetch from X
-
-Supply `X_BEARER_TOKEN` through your environment. Keep it out of the repo and command line. Replace the example URL with a real launch. X may charge for [post lookup](https://docs.x.com/x-api/posts/get-post-by-id) and [quote retrieval](https://docs.x.com/x-api/posts/get-quoted-posts).
-
-```sh
-node bin/first15.mjs analyze https://x.com/handle/status/123 \
-  --max-pages 1 --out reports/launch.html --json-out reports/launch.json
-```
-
-By default the CLI looks up the launch, then searches its first 25 minutes with the [`quotes_of_tweet_id:` operator](https://docs.x.com/x-api/posts/search/integrate/operators). It uses [recent or full-archive search](https://docs.x.com/x-api/posts/search/introduction) depending on the launch date. Older posts require full-archive access. X may charge for search. The CLI keeps up to 25 distinct creators, sorted by the earliest matching post returned for each. Search results can be incomplete.
-
-Use `--quote-pages` to fetch ordinary quote pages without a time window or creator limit. On busy launches those pages may contain only recent quotes. Both modes request one page of up to 100 posts by default. Set `--max-pages` from 1 to 50 to limit requests. Charges depend on X. Existing files are protected unless you specify `--force`. Reuse the JSON snapshot to avoid repeating the lookup.
-
-### Compare launches
-
-```sh
-node bin/first15.mjs compare reports/launch-a.json reports/launch-b.json > reports/overlap.json
-```
-
-The CLI ranks creators by distinct launches and then median views. Each row includes the number of distinct launch accounts, median delay in seconds and source links. Two launches by the same account count as two launches and one brand. Handles are matched case-insensitively. Duplicate post IDs use the first snapshot.
-
-## Interpretation
-
-LaunchReplay analyzes direct quotes. It excludes self-quotes by the launch account, unrelated parent IDs and duplicates. Pagination limits, private or deleted posts, partial API results and missing author data can affect coverage. Missing public metrics may appear as zero. Views are snapshot counts, not unique reach. Recurrence alone does not establish sponsorship or coordination.
-
-[20-launch validation](docs/validation.md) · [Agent skill](skills/first15/SKILL.md) · [Contributing](CONTRIBUTING.md)
-
-## Development
-
-```sh
-npm test
+git clone https://github.com/ethan-ab/launchreplay.git
+cd launchreplay
 npm run build
-npm run demo
 ```
 
-The build produces a single offline report at `dist/First15.html`. The demo command builds the launch library at `dist/site/index.html`. Open either file directly. CI tests Node 22 and 24 before publishing only `dist/site` to GitHub Pages from `main`.
+Open `dist/LaunchReplay.html` in your browser. The report is a single file you can keep offline. It embeds all input posts and any included portraits, so review it before sharing.
+
+## Analyze your own launches
+
+Save a [JSON snapshot](docs/input.md) as `reports/launch.json`, or start with [the example](examples/demo.json). Use string IDs and measure quote delays in seconds.
+
+```sh
+node bin/launchreplay.mjs analyze reports/launch.json --out reports/launch.html
+```
+
+With two or more snapshots, compare creators by launch count, median views and time to quote.
+
+```sh
+node bin/launchreplay.mjs compare reports/launch.json reports/second.json > reports/overlap.json
+```
+
+Local files stay on your device. [Fetching from X](docs/cli.md#fetch-from-x) requires an environment token and may incur charges. The [browser verifier](docs/library.md#find-up-to-25-early-creators) sends public post IDs to FxTwitter.
+
+Previously called **First15**. The `first15` CLI alias and existing browser storage keys still work. Update bookmarks to [the new library URL](https://ethan-ab.github.io/launchreplay/).
+
+## Documentation
+
+| Goal | Guide |
+| --- | --- |
+| Explore the archive and interpret coverage | [Library, sources and sampling](docs/library.md) |
+| Create reports, collect quotes or compare launches | [CLI guide](docs/cli.md) |
+| Prepare a snapshot | [Input format](docs/input.md) · [JSON Schema](docs/input.schema.json) |
+| Review the original import checks | [20-launch validation](docs/validation.md) |
+| Use an agent | [Install the optional skill](CONTRIBUTING.md#install-the-optional-agent-skill) |
+
+## Contributing
+
+Run `npm run demo` to build the library at `dist/site/index.html`. Run `npm run check` to test the code, build both outputs and verify the packaged CLI. See [Contributing](CONTRIBUTING.md) for a code map and instructions for correcting launch data.
+
+## License and credits
+
+The code is [MIT licensed](LICENSE). DM Sans uses the [SIL Open Font License](dm-sans-LICENSE.txt). The library includes reformatted [Gridd](https://gridd.agency/launches) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party posts and media retain their respective rights. See [data sources and coverage](docs/library.md#data-sources-and-coverage) for attribution and collection details.
 
 [Excalidraw](https://github.com/excalidraw/excalidraw) inspired the local file workflow.
-
-## License
-
-[MIT](LICENSE) for the code. DM Sans is included under the [SIL Open Font License](dm-sans-LICENSE.txt). Third-party posts and images retain their respective rights.

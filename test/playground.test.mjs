@@ -53,6 +53,9 @@ test("reviewed OpenAI affiliations are scoped to company, author and source evid
 test("LaunchReplay library keeps its branded title and existing saved data namespace", () => {
   assert.match(html, /<title>LaunchReplay — Launch library<\/title>/);
   assert.match(program, /"first15:"/);
+  assert.ok(program.includes("https://github.com/ethan-ab/launchreplay"));
+  assert.ok(program.includes("/blob/main/docs/cli.md#fetch-from-x"));
+  assert.ok(program.includes("ethan-ab/launchreplay/tar.gz/refs/heads/main launchreplay analyze"));
 });
 
 test("the library contains distinct, source-linked launches with dated metrics and original media", () => {

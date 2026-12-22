@@ -1,9 +1,9 @@
 {
-  "name": "first15",
+  "name": "launchreplay",
   "version": "0.2.0",
-  "homepage": "https://ethan-ab.github.io/first15/",
-  "repository": "github:ethan-ab/first15",
-  "bugs": "https://github.com/ethan-ab/first15/issues",
+  "homepage": "https://ethan-ab.github.io/launchreplay/",
+  "repository": "github:ethan-ab/launchreplay",
+  "bugs": "https://github.com/ethan-ab/launchreplay/issues",
   "description": "Replay and compare the public quote posts behind X launches, locally.",
   "type": "module",
   "license": "MIT",
@@ -11,6 +11,7 @@
     "node": ">=22"
   },
   "bin": {
+    "launchreplay": "./bin/launchreplay.mjs",
     "first15": "./bin/first15.mjs"
   },
   "files": [
@@ -18,6 +19,7 @@
     "lib/",
     "examples/demo.json",
     "docs/input*",
+    "docs/cli.md",
     "skills/first15/",
     "app.js",
     "style.css",
@@ -26,9 +28,11 @@
     "dm-sans-LICENSE.txt"
   ],
   "scripts": {
-    "build": "node bin/first15.mjs demo --out dist/First15.html --force",
+    "build": "node bin/launchreplay.mjs demo --out dist/LaunchReplay.html --force",
     "demo": "node scripts/site.mjs",
     "preview": "node scripts/preview.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "check": "npm test && npm run build && npm run demo && npm run test:package",
+    "test:package": "node scripts/test-package.mjs"
   }
 }

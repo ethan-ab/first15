@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compare } from "../lib/compare.mjs";
-const cli = fileURLToPath(new URL("../bin/first15.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../bin/launchreplay.mjs", import.meta.url));
 const archive = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const output = resolve(process.argv[3] || "reports/bench");
 mkdirSync(output, { recursive: true });

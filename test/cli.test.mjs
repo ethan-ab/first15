@@ -7,9 +7,9 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { render } from "../lib/report.mjs";
 import vm from "node:vm";
-const cli = fileURLToPath(new URL("../bin/first15.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../bin/launchreplay.mjs", import.meta.url));
 function sandbox(t) {
-  const cwd = mkdtempSync(join(tmpdir(), "first15-"));
+  const cwd = mkdtempSync(join(tmpdir(), "launchreplay-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   return {
     run: (...args) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8", env: {} }),

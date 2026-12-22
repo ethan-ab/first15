@@ -6,7 +6,7 @@ const blank = host.cloneNode(true);
 const drafts = new Map();
 const expanded = new Map();
 let playOnArrival = "";
-const repo = "https://github.com/ethan-ab/first15";
+const repo = "https://github.com/ethan-ab/launchreplay";
 const archive = "https://kuchi.kalarislabs.com/videos";
 const el = (s) => host.querySelector(s);
 const escapeHtml = (s) =>
@@ -640,7 +640,7 @@ function importPanel(startUrl = "", base = null) {
  <p>The X API requires a launch link and Node.js 22+. X may charge for reads.</p>
  <div id="commandBox" hidden><pre id="command"></pre><button id="copyCmd" class="boxed">Copy command</button>
  <p>Set X_BEARER_TOKEN in your terminal, run the command, then open the HTML report or import its JSON above.</p></div>
- <a class="spec" href="${repo}#fetch-from-x" ${external}>Read the setup guide ↗</a></details></div>`);
+ <a class="spec" href="${repo}/blob/main/docs/cli.md#fetch-from-x" ${external}>Read the setup guide ↗</a></details></div>`);
   const el = (selector) => host.querySelector(selector);
   const input = el("#snapshot");
   el("#openFile").onclick = () => input.click();
@@ -861,7 +861,7 @@ function importPanel(startUrl = "", base = null) {
       `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${start} to ${end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
     if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =
-      "npx --package=https://codeload.github.com/ethan-ab/first15/tar.gz/refs/heads/main first15 analyze " +
+      "npx --package=https://codeload.github.com/ethan-ab/launchreplay/tar.gz/refs/heads/main launchreplay analyze " +
       post.url +
       " --out launch.html --json-out launch.json";
   }
