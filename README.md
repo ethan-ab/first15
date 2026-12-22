@@ -13,7 +13,9 @@ Replay the first minutes of a launch on X. See who quoted the announcement, read
 
 Open the [sample replay](https://ethan-ab.github.io/launchreplay/#replay/2134967586010054736) and drag the timeline to the first two minutes. Select a portrait to read the quote, then open **Creators → Earliest** to see each account’s first sampled post.
 
-Green profiles represent direct quotes. Blue profiles represent reposts with unknown timestamps. Only quotes contribute to the timeline and creator statistics. Gaps can reflect missing data, and repeated appearances don’t establish sponsorship.
+Library replays cover up to 25 distinct creators who directly quoted a launch in its first 25 minutes. Open the verified quote count to see the posts behind the map. The static archive can also show later quotes in green and repost accounts in blue. Repost times are unknown.
+
+The [missing early data filter](https://ethan-ab.github.io/launchreplay/#gaps) lists videos with no verified quote in that window. X search can miss posts. A gap does not establish inactivity.
 
 ## Run offline
 

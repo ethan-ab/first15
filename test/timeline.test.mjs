@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { catalog } from "../site/catalog.mjs";
 import { launchQuotes } from "../lib/post-time.mjs";
+import { libraryReport } from "../site/verify.mjs";
 import { repostMix, revealedReposts } from "../lib/reposts.mjs";
 
 const replayClock = vm.runInNewContext(
@@ -58,6 +59,34 @@ test("the launch view never pads a sparse sample with later posts", () => {
     handle, id: String(BigInt(launch.id) + (BigInt(i + 1) << 22n)),
   }));
   assert.deepEqual(launchQuotes({ launch, quotes: batch }), [batch[0], ...batch.slice(2, 26)]);
+});
+
+test("library routes never play late samples or untimed reposts", () => {
+  for (const item of catalog) {
+    const early = launchQuotes(item);
+    const replay = libraryReport(item, "replay");
+    const archive = libraryReport(item, "sample");
+    assert.equal(Boolean(replay), Boolean(early.length), item.launch.id);
+    if (replay) {
+      assert.deepEqual(replay.quotes, early);
+      assert.equal(repostMix(replay).count, 0);
+    }
+    assert.equal(Boolean(archive), Boolean(item.quotes.length || repostMix(item).count));
+    if (archive) assert.equal(archive.snapshotOnly, true);
+  }
+});
+
+test("reviewed videos require a direct link before counting a creator", () => {
+  const launch = { id: "2133217799464165405" };
+  const quotes = [1n, 2n, 3n, 1500000n, 1500001n].map((ms, i) => ({
+    handle: ["Ada", "ada", "Ben", "Cal", "Dan"][i],
+    id: String(BigInt(launch.id) + (ms << 22n)),
+  }));
+  const checks = Object.fromEntries(quotes.map(({ id }, i) =>
+    [id, { parentCheck: ["provider", "matched", "direct", "search", "matched"][i] }]));
+  const item = { launch, quotes, review: { original: true, search: "partial" } };
+  assert.deepEqual(launchQuotes(item), []);
+  assert.deepEqual(launchQuotes({ ...item, checks }), quotes.slice(1, 4));
 });
 
 test("Physical Intelligence and Treg have 25 distinct early quote authors", () => {

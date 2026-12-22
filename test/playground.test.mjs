@@ -385,6 +385,8 @@ test("quote provenance survives mixed samples independently of profile or affili
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   const source = vm.runInNewContext(app + "\nquoteSource");
   assert.match(source(output.checks[matched.id].parentCheck), /matched via FxTwitter/);
+  assert.match(source("matched", "getxapi"), /checked via GetXAPI/);
+  assert.match(source("search", "getxapi"), /checked via GetXAPI/);
   assert.equal(source(output.checks[provider.id].parentCheck), "AnyAPI only");
   assert.equal(source(output.checks[legacy.id]?.parentCheck), "");
   checks[provider.id].parentCheck = "verified";

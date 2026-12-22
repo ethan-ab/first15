@@ -37,6 +37,21 @@ test("every launch and quote agrees with its X ID down to the millisecond before
   }
 });
 
+test("every video has a review and only checked direct quotes, including in the archive", () => {
+  const videos = catalog.filter(x => x.video && !x.video.includes("/tweet_video/"));
+  assert.ok(videos.length >= 2212);
+  for (const item of videos) {
+    assert.equal(typeof item.review?.original, "boolean");
+    assert.ok(["partial", "earlier", "searched"].includes(item.review.search));
+    for (const q of item.quotes) {
+      assert.ok(["search", "matched"].includes(item.checks[q.id]?.parentCheck), q.id);
+    }
+  }
+  const item = videos[0];
+  for (const review of [undefined, { original: true, search: "pending" }])
+    assert.throws(() => auditCatalog([{ ...item, review }], originals), /Missing video review/);
+});
+
 test("audit rejects date drift, stale delays, duplicate quotes and crossed launches", () => {
   const item = structuredClone(deepMind);
   const badTime = { [item.launch.id]: { postedAt: 0 } };
@@ -47,6 +62,7 @@ test("audit rejects date drift, stale delays, duplicate quotes and crossed launc
     assert.throws(() => auditCatalog([{ ...item, quotes }], originals), /mistimed quote/);
   }
   assert.throws(() => auditCatalog([{ ...item, quotes: [first, first] }], originals), /Duplicate/);
+  assert.throws(() => auditCatalog([{ ...item, checks: {} }], originals), /Unverified quote/);
 });
 
 test("the public audit separates launch-window quotes, later samples and funding announcements", () => {

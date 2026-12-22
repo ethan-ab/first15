@@ -1,4 +1,6 @@
-function quoteSource(parentCheck) {
+function quoteSource(parentCheck, checkedVia) {
+  if (checkedVia === "getxapi") return parentCheck === "matched"
+    ? "Direct quote checked via GetXAPI" : "X search · direct quote checked via GetXAPI";
   if (parentCheck === "direct") return "Direct quote checked via FxTwitter";
   if (parentCheck === "search") return "X search · direct quote checked via FxTwitter";
   if (parentCheck === "matched") return "AnyAPI · author and quoted post matched via FxTwitter";
@@ -206,6 +208,7 @@ function installDialog(dialog, close) {
 function mountReport({
   launch,
   quotes,
+  snapshotOnly = false,
   replies,
   reposts = launch.repostCount,
   reposters,
@@ -382,15 +385,15 @@ function mountReport({
   const playback = replayClock(quotes, mix.count);
   const duration = playback.end || 1;
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
-  const rings = !quotes.length || mix.count ? [] :
+  const rings = snapshotOnly || !quotes.length || mix.count ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
     .map((s) => `<button data-jump="${s}">${s === duration ? "All" : short(s)}</button>`)
     .join("");
-  $("#windows").hidden = !presets.length && !mix.count;
-  $("#steps").hidden = !playback.end;
+  $("#windows").hidden = snapshotOnly || (!presets.length && !mix.count);
+  $("#steps").hidden = snapshotOnly || !playback.end;
   $("#track input").max = duration;
-  for (const el of document.querySelectorAll("#track input,#play,#speed")) el.disabled = !playback.end;
+  for (const el of document.querySelectorAll("#track input,#play,#speed")) el.disabled = snapshotOnly || !playback.end;
   let tab = "map",
     seconds = duration,
     frame = playback.frames,
@@ -524,13 +527,15 @@ function mountReport({
     dialog.scrollTop = 0;
   }
   const repostIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l4-4 4 4M6 5v11a3 3 0 0 0 3 3h4M22 15l-4 4-4-4M18 19V8a3 3 0 0 0-3-3h-4"/></svg>';
-  const repostDetails = "X’s repost list gives no timestamps. The replay reveals blue profiles evenly in list order. Only quotes have recorded times.";
+  const repostDetails = snapshotOnly
+    ? "X’s repost list gives no timestamps. Blue profiles show accounts in the archive."
+    : "X’s repost list gives no timestamps. The replay reveals blue profiles evenly in list order. Only quotes have recorded times.";
   if (mix.count) {
     const bar = $("#mix");
     bar.hidden = false;
     bar.innerHTML = `<span class="quoteKey"></span>
       <button id="openReposts" aria-haspopup="dialog">${repostIcon}<span id="repostProgress"></span> <span aria-hidden="true">›</span></button>
-      <small>Repost reveal is illustrative · Times unknown</small>`;
+      <small>${snapshotOnly ? "Repost times unknown" : "Repost reveal is illustrative · Times unknown"}</small>`;
     $("#openReposts").onclick = () => showReposts();
     $("#canvas").classList.add("mixed");
     $(".stats div small").textContent = "Quote authors";
@@ -544,7 +549,7 @@ function mountReport({
   }
   function inspect(q) {
     const original = q === launch;
-    const source = quoteSource(checks[q.id]?.parentCheck);
+    const source = quoteSource(checks[q.id]?.parentCheck, checks[q.id]?.checkedVia);
     const title = `<div class="profile" id="detailTitle">${profile(q)}</div>`;
     show(`${demo ? title : `<a class="profileLink" href="https://x.com/${q.handle}" target="_blank" rel="noopener noreferrer">${title}</a>`}
   ${publicationTime(q)}
@@ -603,11 +608,11 @@ function mountReport({
   });
   $("#info").onclick = () =>
     show(`<h2 id="detailTitle">About this report</h2>
-<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. This timeline tracks quotes. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote. Larger quote portraits indicate more views.</p>
-<p>${mix.count ? repostDetails + " Quotes take priority in the 25 spots. The mixed feed alternates quotes and reposts. Sorting by time or engagement ranks quotes first. Creator stats and CSV cover quotes only." : "The dotted rings estimate quote times. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
+<p>${demo ? "Fictional demo. " : ""}${quotes.length} quote posts from ${creators.size} creators. ${Number.isSafeInteger(replies) ? "X reported " + fmt(replies) + " replies separately." : "Reply counts are separate."} ${snapshotOnly ? "This archive can include later posts. Open a quote to see when it was published." : "Empty periods can reflect missing quotes. The striped area precedes the earliest sampled quote."} Larger quote portraits indicate more views.</p>
+<p>${mix.count ? repostDetails + " Quotes take priority in the 25 spots. The mixed feed alternates quotes and reposts. Sorting by time or engagement ranks quotes first. Creator stats and CSV cover quotes only." : snapshotOnly ? "The map shows up to 25 distinct quote authors. Positions do not indicate posting times." : "The dotted rings estimate quote times. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
 <p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
 <p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
-<p>Playback speeds through gaps between sampled quotes. The slider shows elapsed time since launch. Use the arrows to step through recorded quotes. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
+<p>${snapshotOnly ? "" : "Playback speeds through gaps between sampled quotes. The slider shows elapsed time since launch. Use the arrows to step through recorded quotes. "}Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
   function highlight(i) {
     document.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
     if (i != null)
@@ -813,6 +818,7 @@ function mountReport({
     updateKey();
   }
   $("#play").onclick = () => {
+    if (snapshotOnly) return;
     if (timer) return stop();
     if (!playback.end) return;
     if (seconds === duration) seek(0);
@@ -831,6 +837,7 @@ function mountReport({
     e.currentTarget.textContent = speed + "×";
   };
   function seek(target) {
+    if (snapshotOnly) return;
     stop();
     seconds = Math.min(duration, Math.max(0, target));
     frame = playback.frameAt(seconds);
@@ -994,7 +1001,7 @@ function mountReport({
       ...rows.map((q) => {
         const columns = [q.handle, q.followers, q.views, q.likes, q.delay, demo ? "" : link(q)];
         columns.push(organization(q), relationship(q), sourceURL(q));
-        if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck));
+        if (includeSource) columns.push(quoteSource(checks[q.id]?.parentCheck, checks[q.id]?.checkedVia));
         for (const post of [launch, q]) {
           const ms = demo ? NaN : published(post);
           columns.push(Number.isFinite(ms) ? new Date(ms).toISOString() : "");
@@ -1013,7 +1020,7 @@ function mountReport({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   showCount();
-  if (!playback.end) $("#player").hidden = true;
+  if (snapshotOnly || !playback.end) $("#player").hidden = true;
   if (!quotes.length) {
     $(".feedHead .picker").hidden = true;
     $("#results").hidden = !mix.count;

@@ -1,7 +1,19 @@
 import { organizations } from "./organizations.mjs";
 import { roleSources } from "./roles.mjs";
 import { postMedia } from "../lib/media.mjs";
-import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
+import { postMillis, elapsedSeconds, launchQuotes } from "../lib/post-time.mjs";
+import { repostMix } from "../lib/reposts.mjs";
+
+// A stale replay link with no early evidence returns to the breakdown.
+// Repost accounts have no timestamps and belong only in the archive.
+export function libraryReport(item, mode) {
+  if (!item) return null;
+  if (mode === "sample" && (item.quotes.length || repostMix(item).count))
+    return { ...item, snapshotOnly: true };
+  if (mode !== "replay") return null;
+  const quotes = launchQuotes(item);
+  return quotes.length ? { ...item, quotes, reposters: [] } : null;
+}
 
 // Public links only. Ignore model-written handles, metrics, relationship claims and timestamps.
 export function postLink(value) {
@@ -63,8 +75,9 @@ export function extendReplay(base, result) {
     if (q.quotedId !== base.launch.id) throw Error("Quote belongs to another launch.");
     if (posts.has(q.id)) continue;
     posts.set(q.id, q);
-    if (result.checks?.[q.id]?.parentCheck === "direct" &&
-        postMillis(q.id) - postMillis(base.launch.id) <= 1500000) evidence.set(q.id, q.handle);
+    const ms = postMillis(q.id) - postMillis(base.launch.id);
+    if (result.checks?.[q.id]?.parentCheck === "direct" && ms >= 0 && ms <= 1500000)
+      evidence.set(q.id, q.handle);
     if (result.checks?.[q.id]) checks[q.id] = result.checks[q.id];
   }
   return {

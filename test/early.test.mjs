@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../site/catalog.mjs";
 import { earlierWindow } from "../site/verify.mjs";
-import { directQuote, mergeProofs } from "../scripts/refresh-early.mjs";
+import { directQuote, firstDayQuote, mergeProofs } from "../scripts/refresh-early.mjs";
 import { postMillis, launchQuotes } from "../lib/post-time.mjs";
 import { collectWindows, searchWindows } from "../scripts/early-windows.mjs";
 
@@ -50,11 +50,40 @@ test("only direct quotes with the requested ID, exact parent and valid time are 
   assert.equal(directQuote(id, t, launch).id, id);
   for (const patch of [
     { id: root }, { quote: { ...t.quote, id } }, { replying_to_status: root }, { retweet: true },
+    { quote: { ...t.quote, created_timestamp: t.created_timestamp } },
     { author: { ...t.author, id: "maker" } }, { author: { ...t.author, protected: true } },
     { created_timestamp: t.created_timestamp + 1 },
   ]) assert.equal(directQuote(id, { ...t, ...patch }, launch), null);
   assert.equal(directQuote(...response(1500001, "late"), launch), null);
   assert.equal(directQuote(...response(-1, "early"), launch), null);
+});
+
+test("first-day archive links cannot extend a launch replay", () => {
+  const quote = firstDayQuote(...response(86400000, "late"), launch);
+  assert.ok(quote);
+  assert.deepEqual(launchQuotes({ launch, quotes: [quote] }), []);
+  assert.equal(firstDayQuote(...response(86400001, "later"), launch), null);
+});
+
+test("Ideogram and Voyager retain the early quotes missed by samples starting over 20 hours late", () => {
+  for (const [id, quote, delay] of [
+    ["2130708995627507861", "2130710077287846020", 257],
+    ["2118048598957109303", "2118049399280644239", 190],
+  ]) {
+    const item = catalog.find(s => s.launch.id === id);
+    const replay = launchQuotes(item);
+    assert.ok(item.verifiedEarly.some(([q]) => q === quote));
+    assert.ok(replay.length >= 18);
+    assert.ok(replay[0].delay <= delay);
+  }
+});
+
+test("Ava Studio's quote at 25m 22s stays in the archive and its earlier reply is excluded", () => {
+  const item = catalog.find(s => s.launch.id === "2105336177939415072");
+  assert.ok(!item.quotes.some(q => q.id === "2105337114372309136"));
+  assert.ok(!item.verifiedEarly.some(([id]) => id === "2105337114372309136"));
+  assert.ok(item.quotes.some(q => q.id === "2105342564886782368" && q.delay === 1522));
+  assert.ok(!launchQuotes(item).some(q => q.id === "2105342564886782368"));
 });
 
 test("the next search includes the entire earliest second to catch ties", () => {
