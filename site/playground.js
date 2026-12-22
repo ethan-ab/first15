@@ -405,6 +405,28 @@ function benchmark({ label, total, rate, median }) {
  <div class="bar" aria-hidden="true"><div style="width:${(100 * rate) / scale}%"></div><span style="left:${(100 * median) / scale}%"></span></div>
  <strong>${rateText(rate)}</strong><span>${rateText(median)}</span></div>`;
 }
+function evidenceLabel(posts) {
+  const authors = new Set(posts.map(([, handle]) => handle.toLowerCase())).size;
+  return `${posts.length} verified quote${posts.length === 1 ? "" : "s"} by ${authors} creator${authors === 1 ? "" : "s"}`;
+}
+function reportTotal(launch) {
+  return Number.isSafeInteger(launch.quoteCount) && launch.quoteCount > 0
+    ? number(launch.quoteCount) + " reported quotes overall" : "Total quotes unknown";
+}
+
+function quoteEvidence({ launch, verifiedEarly: posts }) {
+  if (!posts?.length) return "";
+  const links = posts.map(([id, handle]) => {
+    const time = new Date(postMillis(id)).toISOString();
+    return `<a href="https://x.com/${handle}/status/${id}" ${external}>
+      <time datetime="${time}" title="${time}">+${runtime(elapsedSeconds(id, launch.id))}</time>
+      @${handle} ↗</a>`;
+  });
+  return `<details class="quoteEvidence"><summary>${evidenceLabel(posts)} in the first 25m</summary>
+    <p class="context">The map shows up to 25 creators, using each person’s earliest sampled quote. These links include repeat posts. X search can miss quotes.</p>
+    <div>${links.join("")}</div></details>`;
+}
+
 function breakdown(item) {
   const checks = Object.values(item.checks || {});
   const disclosures = disclosureCount(item);
@@ -443,14 +465,15 @@ function breakdown(item) {
  <div><div class="byline">${launchAvatar(item)}@${l.handle} · ${utcLabel(Date.parse(l.createdAt))} · ${number(l.views)} post views</div>
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${item.funding && item.poster ? `<p class="context">“${escapeHtml(l.body)}” — @${l.handle}</p>` : ""}
- ${quotes.length ? `<p class="context">${coverage.count} · ${early ? early + " in the first 25 minutes (" + earlyChecked + " verified)" : coverage.timing}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
- ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
+ ${quotes.length ? `<p class="context">${item.verifiedEarly?.length > early ? reportTotal(l) + " · " + early + " creators on the early map" : coverage.count + " · " + (early ? early + " in the first 25 minutes (" + earlyChecked + " verified)" : coverage.timing)}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
+ ${provenance || item.added ? `<p class="context">Map sources · ${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
  ${!playable ? '<p class="context">No quote timeline available. This snapshot has no individual quote posts.</p>' : ""}
  ${!early && playable ? '<p class="context">No sampled quotes in the first 25 minutes. Earlier activity is unknown.</p>' : ""}
  <div class="links">${early ? `<a class="boxed primary" href="#replay/${l.id}">▶ First 25m · ${quoteLabel(early)}</a>` : ""}
  ${early < quotes.length || mix.count ? `<a class="boxed ${early ? "" : "primary"}" href="#sample/${l.id}">Full sample · ${fullLabel}</a>` : ""}
  <button class="boxed ${playable ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
  <a href="${x}" ${external}>${item.funding ? "Funding announcement" : "Original post"} ↗</a></div>
+ ${quoteEvidence(item)}
  </div></div>
  <div class="bench"><h2>Engagement per 10,000 views</h2>
  <p class="context">${rankText(item, focus)}</p>
@@ -496,7 +519,7 @@ function route() {
     filter = collection;
     page = 0;
   }
-  const [, mode, id] = /^#(launch|replay|sample)\/(\d+)$/.exec(location.hash) || [];
+  const [, mode, id] = /^#(launch|replay|sample|quotes)\/(\d+)$/.exec(location.hash) || [];
   const item = expanded.get(id) || gallery.find((s) => s.launch.id === id);
   const autoplay = playOnArrival === location.hash || (!active && (mode === "replay" || mode === "sample"));
   playOnArrival = "";
@@ -531,6 +554,15 @@ function route() {
       const timing = el(".sampleTiming") || el(".meta");
       const prefix = bounded ? "First 25m" : "Full sample · " + early.length + " in first 25m";
       timing.prepend(prefix + " · ");
+      if (item.verifiedEarly?.length > early.length) {
+        el(".sampleCount").textContent = reportTotal(item.launch);
+        const evidence = document.createElement("a");
+        evidence.href = "#quotes/" + id;
+        evidence.textContent = evidenceLabel(item.verifiedEarly);
+        timing.replaceChildren("First 25m · ", evidence,
+          bounded ? " · Map starts +" + runtime(early[0].delay) + " · " + early.length + " creators"
+            : " · Full sample · " + quoteLabel(report.quotes.length));
+      }
       if (early.length) timing.append(" · Earlier quotes may be missing");
       if (bounded ? early.length < item.quotes.length || repostMix(item).count : early.length) {
         const toggle = document.createElement("a");
@@ -539,7 +571,7 @@ function route() {
         timing.append(" · ", toggle);
       }
     }
-    if (item && early.length < 25 && el(".sampleTiming")) {
+    if (item && report.quotes[0]?.delay > 0 && el(".sampleTiming")) {
       const find = document.createElement("button");
       find.textContent = "Find earlier quotes";
       find.onclick = () => importPanel(`https://x.com/${item.launch.handle}/status/${id}`, item);
@@ -565,6 +597,11 @@ function route() {
   if (focus.tagName === "H1") focus.tabIndex = -1;
   focus.focus({ preventScroll: true });
   window.scrollTo(0, returning ? returnY : 0);
+  if (mode === "quotes" && el(".quoteEvidence")) {
+    el(".quoteEvidence").open = true;
+    el(".quoteEvidence summary").focus();
+    el(".quoteEvidence").scrollIntoView({ block: "nearest" });
+  }
 }
 host.addEventListener(
   "error",
@@ -611,6 +648,7 @@ function importPanel(startUrl = "", base = null) {
  <a id="sampleReplay" hidden></a>
  <div id="discovery">
  <div class="searchWindows"><span>Search X</span>
+ <a id="beforeSearch" hidden ${external}>Earlier quotes ↗</a>
  <a id="shortSearch" ${external}>First 2m ↗</a>
  <a id="earlySearch" ${external}>First 25m ↗</a>
  <a id="daySearch" ${external}>First day ↗</a></div>
@@ -854,11 +892,18 @@ function importPanel(startUrl = "", base = null) {
     el("#copyCmd").textContent = "Copy command";
     if (!post) return;
     const { start, end, url } = launchWindow(post.id);
+    const earlier = base?.launch.id === post.id && earlierWindow(post.id, base.quotes);
+    el("#beforeSearch").hidden = !earlier;
+    if (earlier) {
+      el("#beforeSearch").href = earlier.url;
+      el("#beforeSearch").textContent = "Before +" + runtime(base.quotes[0].delay) + " ↗";
+    }
     el("#shortSearch").href = launchWindow(post.id, 2).url;
     el("#earlySearch").href = url;
     el("#daySearch").href = launchWindow(post.id, 1440).url;
     el("#prompt").textContent =
       `Search public X posts for direct quotes of ${post.url} (post ID ${post.id}). Search from ${start} to ${end}, starting with the first two minutes. If results are capped, narrow the interval from launch before expanding it. Exclude replies, reposts, indirect quotes and the original author. Return up to 25 distinct creators, earliest direct quote URL per creator, one full https://x.com/handle/status/ID per line, oldest first. Return fewer links if needed. Never invent IDs or relationships.`;
+    el("#prompt").textContent += " Results may be newest first. Follow all available pages or move the end of the search back to the earliest result and repeat until you reach launch time or find no older results. Only then select the 25 earliest distinct authors.";
     if (adding) el("#prompt").textContent += " Exclude already collected post IDs " + base.quotes.map((q) => q.id).join(", ") + ".";
     el("#command").textContent =
       "npx --package=https://codeload.github.com/ethan-ab/launchreplay/tar.gz/refs/heads/main launchreplay analyze " +

@@ -52,7 +52,7 @@ test("audit rejects date drift, stale delays, duplicate quotes and crossed launc
 test("the public audit separates launch-window quotes, later samples and funding announcements", () => {
   const rows = auditCatalog(catalog, originals).trimEnd().split("\r\n").map(row => row.slice(1, -1).split('","'));
   const columns = rows.shift();
-  for (const [i, { launch, quotes, checks, funding }] of catalog.entries()) {
+  for (const [i, { launch, quotes, checks, funding, verifiedEarly }] of catalog.entries()) {
     const field = name => rows[i][columns.indexOf(name)];
     const early = quotes.filter(q => (BigInt(q.id) >> 22n) - (BigInt(launch.id) >> 22n) <= 1500000n);
     const verified = early.filter(q => ["search", "matched"].includes(checks[q.id]?.parentCheck));
@@ -60,5 +60,8 @@ test("the public audit separates launch-window quotes, later samples and funding
     assert.equal(field("Verified within 25 minutes"), String(verified.length));
     assert.equal(field("Later sampled quotes"), String(quotes.length - early.length));
     assert.equal(field("Funding announcement"), funding ? "Yes" : "");
+    assert.equal(field("Verified early posts before map limit"), String(verifiedEarly.length));
+    assert.equal(field("Verified early authors before map limit"),
+      String(new Set(verifiedEarly.map(([, handle]) => handle.toLowerCase())).size));
   }
 });

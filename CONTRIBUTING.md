@@ -26,6 +26,23 @@ Run `npm run preview -- https://x.com/liquidai/status/2120947649994228088` with 
 
 Keep the poster and MP4 together for GIFs. For text-only posts keep the original text. The existing `"preview":"title"` entries mark older Gridd records with no archived media or text. Check the original post for new entries. Run `npm run demo` to validate the catalog and inspect the card and launch page.
 
+## Refreshing early quotes
+
+The map limit is applied after combining all search results and archived quotes. Keep every verified early post in the cache, including second posts by the same author.
+
+For a public search adapter, use `searchWindows(catalog)` and `collectWindows(queue, search, checkpoint)` from `scripts/early-windows.mjs`. The async search callback receives a public X URL and a batch of non-overlapping launch windows. Return the visible post IDs as decimal strings, newest first. Return an empty array only for a confirmed empty search. Throw on errors, interrupted requests and rate limits. The checkpoint callback receives the remaining queue, finished launch IDs and a map of candidate IDs by launch. Persist candidates before advancing the queue. An unfinished window stays in the queue even when a short page contains only one result. These IDs are candidates, not verified evidence.
+
+Save public FxTwitter responses outside version control under the requested status IDs, for example `reports/quotes/2133231310063706439.json`. Run the following offline checks from the repository root.
+
+```sh
+node scripts/refresh-early.mjs reports/quotes
+node scripts/refresh-early.mjs reports/quotes --apply
+npm test
+npm run demo
+```
+
+The importer checks IDs, original references, timestamps, author identity and the time window before merging. Existing post IDs are deduplicated. A rerun with the same files leaves the result unchanged. Review the audit’s verified early post and author totals independently of the displayed sample size.
+
 ## Refreshing launch metrics
 
 ```sh

@@ -23,6 +23,15 @@ export function launchWindow(id, minutes = 25) {
     url: "https://x.com/search?q=" + encodeURIComponent(query) + "&f=live",
   };
 }
+// X search returns recent matches first. Include the boundary second when
+// looking further back, since multiple authors can post in the same second.
+export function earlierWindow(id, quotes) {
+  const first = quotes.find(q => postMillis(q.id) > postMillis(id));
+  if (!first) return null;
+  const elapsed = postMillis(first.id) - postMillis(id);
+  if (elapsed >= 1500000) return null;
+  return launchWindow(id, elapsed / 60000);
+}
 export function quoteBatch(value, original, existing = []) {
   const ids = new Map();
   const links = /(?:^|[\s([<>"'\x60])(?:https:\/\/)?(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{15,20})(?!\w)/gi;
@@ -48,15 +57,19 @@ export function extendReplay(base, result) {
       base.launch.handle.toLowerCase() !== result.launch.handle.toLowerCase())
     throw Error("The verified launch author has changed. Check the original post.");
   const posts = new Map(base.quotes.map((q) => [q.id, q]));
+  const evidence = new Map(base.verifiedEarly || []);
   const checks = { ...base.checks };
   for (const q of result.quotes) {
     if (q.quotedId !== base.launch.id) throw Error("Quote belongs to another launch.");
     if (posts.has(q.id)) continue;
     posts.set(q.id, q);
+    if (result.checks?.[q.id]?.parentCheck === "direct" &&
+        postMillis(q.id) - postMillis(base.launch.id) <= 1500000) evidence.set(q.id, q.handle);
     if (result.checks?.[q.id]) checks[q.id] = result.checks[q.id];
   }
   return {
     ...base,
+    ...(evidence.size ? { verifiedEarly: [...evidence].sort(([a], [b]) => Number(BigInt(a) - BigInt(b))) } : {}),
     checks,
     added: (base.added || 0) + posts.size - base.quotes.length,
     avatars: { ...base.avatars, ...result.avatars },

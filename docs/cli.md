@@ -28,12 +28,12 @@ Supply `X_BEARER_TOKEN` through your environment. Keep it out of the repo and co
 
 ```sh
 node bin/launchreplay.mjs analyze https://x.com/handle/status/123 \
-  --max-pages 1 --out reports/launch.html --json-out reports/launch.json
+  --max-pages 5 --out reports/launch.html --json-out reports/launch.json
 ```
 
 By default the CLI looks up the launch, then searches its first 25 minutes with the [`quotes_of_tweet_id:` operator](https://docs.x.com/x-api/posts/search/integrate/operators). It uses [recent or full-archive search](https://docs.x.com/x-api/posts/search/introduction) depending on the launch date. Older posts require full-archive access. X may charge for search. The CLI keeps up to 25 distinct creators, sorted by the earliest matching post returned for each. Search results can be incomplete.
 
-Use `--quote-pages` to fetch ordinary quote pages without a time window or creator limit. On busy launches those pages may contain only recent quotes. Both modes request one page of up to 100 posts by default. Set `--max-pages` from 1 to 50 to limit requests. Charges depend on X. Existing files are protected unless you specify `--force`. Reuse the JSON snapshot to avoid repeating the lookup.
+Search follows pagination even when a page is short or already contains 25 creators. The default allows up to five pages of 100 posts each. Set `--max-pages` from 1 to 50 to control potential X charges. A warning indicates a page limit, a repeated cursor or partial response. Use `--quote-pages` for ordinary quote pages without a time window or creator limit. This mode defaults to one page and can return only recent posts. Existing files are protected unless you specify `--force`. Reuse the JSON snapshot to avoid repeating the lookup.
 
 ## Compare launches
 

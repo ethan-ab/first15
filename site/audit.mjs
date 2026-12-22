@@ -14,7 +14,8 @@ export function auditCatalog(catalog, originals) {
     "Reported reposts", "Reposts shown", "Identified repost accounts",
     "Media", "Last sampled post", "Last sampled UTC", "Last delay in seconds",
     "Longest gap between sampled quotes in seconds", "Verified within 25 minutes", "Later sampled quotes",
-    "Last sample within 25 minutes UTC", "Funding announcement", "Coverage",
+    "Last sample within 25 minutes UTC", "Funding announcement",
+    "Verified early posts before map limit", "Verified early authors before map limit", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
@@ -47,6 +48,15 @@ export function auditCatalog(catalog, originals) {
     }
     const first = quotes[0];
     const last = quotes.at(-1);
+    const evidence = item.verifiedEarly || [];
+    const authors = new Set();
+    let lastId = BigInt(id);
+    for (const [quoteId, author] of evidence) {
+      if (BigInt(quoteId) <= lastId || postMillis(quoteId) - postMillis(id) > 1500000)
+        throw Error("Invalid early quote evidence for " + id);
+      lastId = BigInt(quoteId);
+      authors.add(author.toLowerCase());
+    }
     rows.push([
       handle, link(launch), launch.createdAt, source?.postedAt != null ? "Post ID and FxTwitter" : "Post ID only",
       avatars?.[handle] || "", !avatars?.[handle] ? "" : source?.profileOnly || !source?.postedAt ? "Account profile" : "Original post",
@@ -57,6 +67,7 @@ export function auditCatalog(catalog, originals) {
       last ? link(last) : "", last ? iso(last.id) : "", last?.delay ?? "",
       quotes.length > 1 ? longestGap : "",
       earlyVerified, quotes.length - early, early ? iso(window.at(-1).id) : "", item.funding ? "Yes" : "",
+      evidence.length, authors.size,
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);
   }

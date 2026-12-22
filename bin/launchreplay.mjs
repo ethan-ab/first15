@@ -15,7 +15,7 @@ launchreplay demo [--out report.html] [--force]
 
 Only a live X URL uses X_BEARER_TOKEN. X may charge for reads.
 Live analysis searches the first 25 minutes for up to 25 distinct creators.
---max-pages N   live only, 1–50 pages, up to 100 posts per page (default 1)
+--max-pages N   live only, 1–50 pages, up to 100 posts per page (default 5 for search, 1 for quote pages)
 --quote-pages   use unbounded-time quote pages instead of launch-window search
 --force         replace existing output files
 --avatars DIR   embed matching local HANDLE.jpg avatars
@@ -62,7 +62,7 @@ async function run() {
     )?.[1];
   if (live && !id) throw new Error("Expected https://x.com/handle/status/123");
   if (!live && values["quote-pages"]) throw new Error("--quote-pages requires an X URL");
-  const maxPages = Number(values["max-pages"] ?? 1);
+  const maxPages = Number(values["max-pages"] ?? (values["quote-pages"] ? 1 : 5));
   if (
     !Number.isInteger(maxPages) ||
     maxPages < 1 ||
