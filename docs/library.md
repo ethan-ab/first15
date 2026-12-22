@@ -61,7 +61,7 @@ The library uses GetXAPI and FxTwitter to check post IDs, quoted launch IDs, aut
 
 Open **Creators → Affiliations** in a replay to isolate public statements when available. Profiles come from [AnyAPI](https://getanyapi.com/api/twitter/profile) and FxTwitter. A missing portrait displays initials. Role descriptions reflect public statements at collection time and cannot establish employment on the launch date, payment or independence.
 
-The separate local JSON import keeps files on your device. The [offline demo](https://github.com/ethan-ab/launchreplay/releases/download/v0.2.0/First15.html) uses fictional test data.
+The separate local JSON import keeps files on your device. The [offline demo](https://github.com/ethan-ab/launchreplay/releases/download/v0.3.0/LaunchReplay.html) uses fictional test data.
 
 ## Data sources and coverage
 

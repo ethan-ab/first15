@@ -1,5 +1,5 @@
 ---
-name: first15
+name: launchreplay
 description: Analyze quote timing and engagement for an X launch with the LaunchReplay CLI, generate a local HTML report, or compare two launch JSON files.
 ---
 
