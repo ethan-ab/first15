@@ -50,17 +50,23 @@ for (const item of catalog) {
     item.checks[q.id] = { disclosure, bioChecked, parentCheck };
     byId.set(q.id, { ...q, quotedId: id });
   }
-  // Apply the creator limit after combining the archive and the newer sample.
+  // Keep the direct-post evidence independently of the 25 places on the map.
+  // Repeated authors and later pages still matter for measuring coverage.
+  item.verifiedEarly = [];
   const seen = new Set();
   item.quotes = [];
   for (const quote of [...byId.values()].sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)))) {
     const delay = elapsedSeconds(quote.id, id);
     if (delay < 0 || quote.quotedId !== id) throw Error("Invalid quote " + quote.id + " for " + id);
     const handle = quote.handle.toLowerCase();
-    if (seen.has(handle) || handle === item.launch.handle.toLowerCase()) continue;
+    if (handle === item.launch.handle.toLowerCase()) continue;
+    if (postMillis(quote.id) - posted <= 1500000 &&
+        ["search", "matched"].includes(item.checks[quote.id]?.parentCheck)) {
+      item.verifiedEarly.push([quote.id, quote.handle]);
+    }
+    if (seen.has(handle) || seen.size === 25) continue;
     seen.add(handle);
     item.quotes.push({ ...quote, delay });
-    if (seen.size === 25) break;
   }
   // Counts and affiliations describe only posts visible in the selected replay.
   const selected = new Set(item.quotes.map((q) => q.id));

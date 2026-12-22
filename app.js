@@ -323,7 +323,7 @@ function mountReport({
     (Number.isFinite(date)
       ? '<time datetime="' + new Date(date).toISOString() + '">' + utcLabel(date) + '</time>'
       : "") +
-    (demo ? "<span>Fictional demo</span>" : `<span>${coverage.count}</span>`) +
+    (demo ? "<span>Fictional demo</span>" : `<span class="sampleCount">${coverage.count}</span>`) +
     (!demo && quotes.length
       ? `<span class="sampleTiming${coverage.late ? " late" : ""}">${coverage.timing}${coverage.late ? " · Earlier activity unknown" : ""}${verified ? " · " + verified + " verified" : ""}</span>`
       : "");

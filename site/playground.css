@@ -352,6 +352,34 @@ footer a {
   font-size: 14px;
   color: #b0b4bc;
 }
+.quoteEvidence {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.quoteEvidence summary {
+  cursor: pointer;
+  color: var(--lime);
+  padding: 6px 0;
+}
+.quoteEvidence div {
+  max-height: 270px;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.quoteEvidence a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  gap: 16px;
+}
+.quoteEvidence time {
+  width: 7ch;
+  font-variant-numeric: tabular-nums;
+  color: #a6aab0;
+}
+.quoteEvidence a:hover {
+  color: var(--lime);
+}
 .bench {
   border-top: 1px solid var(--line);
   padding-top: 26px;

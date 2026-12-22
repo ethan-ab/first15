@@ -44,6 +44,28 @@ test("launch search combines pages before selecting the earliest 25 distinct dir
   assert.equal(options.calls[2].url.searchParams.get("next_token"), "more+");
 });
 
+test("short newest-first pages do not stop the default launch search", async () => {
+  const page = (first, count, next_token) => {
+    const users = Array.from({ length: count }, (_, n) => ({ id: String(first + n), username: "user" + (first + n) }));
+    return {
+      includes: { users }, meta: { next_token },
+      data: users.map(user => ({
+        ...row, author_id: user.id, id: user.id, referenced_tweets: [{ type: "quoted", id }],
+        created_at: new Date(Date.parse(root.data.created_at) + Number(user.id) * 1000).toISOString(),
+      })).reverse(),
+    };
+  };
+  const options = mock(root, page(32, 8, "earlier"), page(7, 25, "first"), page(2, 5));
+  const result = await fetchLaunch(id, options);
+  assert.equal(options.calls.length, 4);
+  assert.deepEqual(result.quotes.map(q => q.delay), Array.from({ length: 25 }, (_, n) => n + 2));
+  const warnings = [];
+  const limited = mock(root, page(32, 8, "earlier"));
+  await fetchLaunch(id, { ...limited, maxPages: 1, warn: message => warnings.push(message) });
+  assert.equal(limited.calls.length, 2);
+  assert.match(warnings[0], /Earlier quotes may be missing/);
+});
+
 test("archive search rejects replies, reposts, wrong or unknown parents, self quotes and out-of-window posts", async () => {
   const ref = { type: "quoted", id };
   const direct = { ...row, author_id: "2", referenced_tweets: [ref] };

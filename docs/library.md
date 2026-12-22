@@ -14,6 +14,8 @@ The [December collection](https://ethan-ab.github.io/launchreplay/#december) inc
 
 **First 25m** shows up to 25 distinct quote authors found within 25 minutes of the announcement. The library checks both post IDs to the millisecond. **Full sample** includes any later posts and untimed repost accounts within the same 25 places. If the archive only has later quotes, the breakdown links to that sample and explains the gap. Neither view establishes the first 25 people on X.
 
+Open the verified quote count on a breakdown to see the individual X links in chronological order. This list includes repeat authors and posts beyond the 25 places on the map. For example, [Launchpoint](https://ethan-ab.github.io/launchreplay/#quotes/2133230697686978860) has 38 verified early posts from 37 creators. The map shows the first 25 distinct creators found. X’s overall count also includes later activity.
+
 The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/launchreplay/#sample/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
 
 Use [Repost accounts](https://ethan-ab.github.io/launchreplay/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Reported totals without profiles stay in the breakdown.
@@ -28,6 +30,8 @@ The map and activity feed reveal blue profiles gradually in list order. Repost t
 4. Choose **Creators → Earliest** to see the first sampled post per account. Larger replays offer **First 25 creators**. The map time also applies to Creators, Saved and the CSV. Select the time chip to restore the full timeline.
 
 Use **Find more quotes** on a launch to extend its existing replay. LaunchReplay skips duplicates and checks up to 25 new links at a time. Select **Check more** on the replay to continue with the remaining links. Drafts and additional quotes stay in memory until you refresh or close the tab. Bookmarks and notes stay in browser storage.
+
+If X returns only recent posts, use **Find earlier quotes** and the **Before** link to search from launch through the first sampled second. The boundary second overlaps so two simultaneous posts can both be found. Verify the older links, then repeat as needed.
 
 ## How affiliations work
 
