@@ -9,10 +9,55 @@ function quoteSource(parentCheck) {
 function shortTime(s) {
   if (!s) return "0";
   if (s >= 86400) return (s / 86400).toFixed(1) + "d";
-  if (s >= 36000 || s % 3600 === 0) return Math.round(s / 3600) + "h";
+  if (s >= 3600) return +(s / 3600).toFixed(1) + "h";
   if (s < 60) return s + "s";
   if (s < 600 && s % 60) return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   return Math.round(s / 60) + "m";
+}
+
+// Keep the slider in elapsed seconds. Only the rate of automatic playback
+// changes. Each distinct quote time gets a turn, including the final one.
+function replayClock(quotes, repostCount = 0) {
+  const times = [...new Set([0, ...quotes.map(q => q.delay)])];
+  const end = times.at(-1);
+  const intervals = times.length - 1;
+  // Align every stop with all three speed increments, even at 4×.
+  // Long user imports can have more events than fit into 500 frames.
+  const stride = intervals ? Math.min(
+    4 * Math.ceil(6 * Math.max(intervals, repostCount) / intervals),
+    intervals <= 125 ? 4 * Math.floor(125 / intervals) : 500 / intervals,
+  ) : 0;
+  const frames = stride * intervals;
+  function index(seconds) {
+    let lo = 0, hi = intervals;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (times[mid] > seconds) hi = mid - 1;
+      else lo = mid;
+    }
+    return lo;
+  }
+  function frameAt(seconds) {
+    if (seconds >= end) return frames;
+    const i = index(seconds);
+    return stride * (i + (seconds - times[i]) / (times[i + 1] - times[i]));
+  }
+  function secondsAt(frame) {
+    if (frame >= frames || !intervals) return end;
+    const i = Math.floor(frame / stride);
+    return times[i] + Math.floor((times[i + 1] - times[i]) * (frame - i * stride) / stride);
+  }
+  function advance(frame, speed) {
+    // A manual seek or speed change may leave us between frame boundaries.
+    const nextStop = stride >= 4 ? (Math.floor(frame / stride) + 1) * stride : frames;
+    return Math.min(frames, nextStop, frame + speed);
+  }
+  function adjacent(seconds, direction) {
+    const i = index(seconds);
+    if (direction > 0) return times[i + 1] ?? end;
+    return times[i] === seconds ? times[i - 1] ?? 0 : times[i];
+  }
+  return { end, frames, frameAt, secondsAt, advance, adjacent };
 }
 
 function timelineBins(quotes, duration) {
@@ -334,20 +379,21 @@ function mountReport({
       if (saved.has(k) && Number.isFinite(Date.parse(at))) savedAt.set(k, at);
   }
   loadSaved();
-  const last = quotes.at(-1)?.delay ?? 0;
-  const duration = Math.max(60, Math.ceil(last / 60) * 60);
-  const replayStart = quotes[0]?.delay ?? 0;
+  const playback = replayClock(quotes, mix.count);
+  const duration = playback.end || 1;
   const presets = [1500, 1800, 3600].filter((s) => s < duration);
   const rings = !quotes.length || mix.count ? [] :
     duration < 1100 || duration > 7200 ? [0.2, 0.45, 0.8].map((n) => Math.round(duration * n)) : presets;
   $("#windows").innerHTML = [...presets, duration]
     .map((s) => `<button data-jump="${s}">${s === duration ? "All" : short(s)}</button>`)
     .join("");
-  $("#windows").hidden = !presets.length;
+  $("#windows").hidden = !presets.length && !mix.count;
+  $("#steps").hidden = !playback.end;
   $("#track input").max = duration;
-  for (const el of document.querySelectorAll("#track input,#play,#speed")) el.disabled = !quotes.length;
+  for (const el of document.querySelectorAll("#track input,#play,#speed")) el.disabled = !playback.end;
   let tab = "map",
     seconds = duration,
+    frame = playback.frames,
     speed = 1,
     timer,
     zoom = 1,
@@ -561,7 +607,7 @@ function mountReport({
 <p>${mix.count ? repostDetails + " Quotes take priority in the 25 spots. The mixed feed alternates quotes and reposts. Sorting by time or engagement ranks quotes first. Creator stats and CSV cover quotes only." : "The dotted rings estimate quote times. Positions shift slightly to avoid overlap. The map shows up to the first 100 posts. The feed, totals and export cover all matching posts."}</p>
 <p>Views and likes are snapshot counts. Missing X metrics may appear as zero.</p>
 <p>${quotes.some((q) => checks[q.id]) ? `Public bios were available for ${quotes.filter((q) => checks[q.id]?.bioChecked).length} of ${quotes.length} posts. ` : ""}Open a creator to see the source for each role. The Affiliations filter includes former roles and partners, and excludes denials. Missing labels leave the relationship unknown. Quoting a post doesn’t establish payment.</p>
-<p>Replay covers ${short(duration)} in about 25 seconds at 1×. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
+<p>Playback speeds through gaps between sampled quotes. The slider shows elapsed time since launch. Use the arrows to step through recorded quotes. Bookmarks apply to a creator’s posts in this launch. Notes stay in this browser when you unsave. Saved CSV exports include your notes.</p>`);
   function highlight(i) {
     document.querySelectorAll(".hot").forEach((el) => el.classList.remove("hot"));
     if (i != null)
@@ -641,8 +687,7 @@ function mountReport({
       bounds = w + "x" + h;
       positions = layoutNodes([...quotes.slice(0, 100), ...mix.people], duration, w, h, !!mix.count);
     }
-    $(".key").textContent =
-      rows.length > 100 ? "First 100 posts · All posts in feed" : mix.count ? "Larger green portraits · More quote views" : "Larger portraits · More views";
+    updateKey();
     const marker = (m) => {
       const f = radius(m);
       const obstructed = positions.some(
@@ -719,13 +764,16 @@ function mountReport({
       .map(({ count, first }) =>
         `<span style="left:${100 * first / duration}%;height:${4 + (28 * count) / peak}px" data-time="${first}"></span>`)
       .join("");
+    const divisions = Math.min(5, duration);
     $("#ticks").innerHTML = Array.from(
-      { length: 6 },
-      (_, i) => `<span style="left:${i * 20}%">${short(Math.round((i * duration) / 5))}</span>`,
+      { length: divisions + 1 },
+      (_, i) => `<span style="left:${i * 100 / divisions}%">${short(Math.round(i * duration / divisions))}</span>`,
     ).join("");
   }
   function update(force = false) {
     $("output").textContent = clock(seconds);
+    $("#previousQuote").setAttribute("aria-disabled", seconds <= 0);
+    $("#nextQuote").setAttribute("aria-disabled", seconds >= duration);
     document
       .querySelectorAll("#windows button")
       .forEach((el) => el.setAttribute("aria-pressed", Number(el.dataset.jump) === seconds));
@@ -736,7 +784,7 @@ function mountReport({
       .querySelectorAll("[data-time]")
       .forEach((el) => el.classList.toggle("future", Number(el.dataset.time) > seconds));
     const seen = visibleQuotes;
-    const nextReposts = mix.count ? revealedReposts(mix.count, seconds, replayStart, duration) : 0;
+    const nextReposts = mix.count ? revealedReposts(mix.count, frame, 0, playback.frames) : 0;
     if (
       !force &&
       nextReposts === visibleReposts &&
@@ -747,43 +795,51 @@ function mountReport({
     const previousReposts = visibleReposts;
     visibleReposts = nextReposts;
     const rows = visible();
+    $("#stepCount").textContent = rows.length + " / " + quotes.length;
     renderTotals(rows);
     renderFeed(rows);
     drawMap(rows, timer ? previousReposts : visibleReposts);
+  }
+  function updateKey() {
+    $(".key").textContent = visibleQuotes > 100 ? "First 100 posts · All posts in feed"
+      : timer ? "Playback speeds through gaps"
+      : mix.count ? "Larger green portraits · More quote views" : "Larger portraits · More views";
   }
   function stop() {
     clearInterval(timer);
     timer = null;
     $("#play").innerHTML = icon("play");
     $("#play").title = "Play replay";
+    updateKey();
   }
   $("#play").onclick = () => {
     if (timer) return stop();
-    if (seconds === duration || seconds < replayStart) {
-      seconds = replayStart;
-      feed.scrollTop = 0;
-      update();
-      if (seconds === duration) return;
-    }
+    if (!playback.end) return;
+    if (seconds === duration) seek(0);
     $("#play").innerHTML = icon("pause");
     $("#play").title = "Pause replay";
-    let cursor = seconds;
     timer = setInterval(() => {
-      cursor += (Math.max(1, duration - replayStart) * speed) / 500;
-      seconds = Math.min(duration, Math.round(cursor));
+      frame = playback.advance(frame, speed);
+      seconds = playback.secondsAt(frame);
       update();
-      if (seconds === duration) stop();
+      if (frame === playback.frames) stop();
     }, 50);
+    updateKey();
   };
   $("#speed").onclick = (e) => {
     speed = speed === 4 ? 1 : speed * 2;
     e.currentTarget.textContent = speed + "×";
   };
-  range.oninput = () => {
+  function seek(target) {
     stop();
-    seconds = Number(range.value);
+    seconds = Math.min(duration, Math.max(0, target));
+    frame = playback.frameAt(seconds);
     update();
-  };
+    feed.scrollTop = 0;
+  }
+  range.oninput = () => seek(Number(range.value));
+  $("#previousQuote").onclick = () => { if (seconds > 0) seek(playback.adjacent(seconds, -1)); };
+  $("#nextQuote").onclick = () => { if (seconds < duration) seek(playback.adjacent(seconds, 1)); };
   $("#sort").onchange = () => {
     feedLimit = 100;
     renderFeed(visible());
@@ -792,10 +848,7 @@ function mountReport({
   listen("click", (e) => {
     const jump = e.target.closest("[data-jump]");
     if (!jump) return;
-    stop();
-    seconds = Number(jump.dataset.jump);
-    update();
-    feed.scrollTop = 0;
+    seek(Number(jump.dataset.jump));
   });
   const search = $("[type=search]");
   installSearch(search, $(".clearSearch"));
@@ -815,6 +868,7 @@ function mountReport({
   const clearWindow = $("#clearWindow");
   clearWindow.onclick = () => {
     seconds = duration;
+    frame = playback.frames;
     renderTable();
     search.focus({ preventScroll: true });
   };
@@ -959,8 +1013,8 @@ function mountReport({
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   showCount();
+  if (!playback.end) $("#player").hidden = true;
   if (!quotes.length) {
-    $("#player").hidden = true;
     $(".feedHead .picker").hidden = true;
     $("#results").hidden = !mix.count;
     if (mix.count) $(".key").hidden = true;

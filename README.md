@@ -8,6 +8,10 @@ Explore 2,393 X launch posts from 1,580 accounts published September 21 through 
 
 ![LaunchReplay launch library showing the original previews and engagement counts](docs/library.png)
 
+## Replay timing
+
+The clock and slider show elapsed time since the original X post. Playback speeds through gaps between sampled quotes. Use the arrows beside the quote count to step to the previous or next sampled time, or drag the slider to inspect any point. Quotes in the same second appear together. The replay ends at the last sampled quote. A gap means the sample contains no quotes for that interval. Other activity may be missing.
+
 ## Quotes and reposts
 
 The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/first15/#replay/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
@@ -51,7 +55,7 @@ The separate local JSON import keeps files on your device. The [offline demo](ht
 
 ## Data sources and coverage
 
-[Download the full launch audit](https://ethan-ab.github.io/first15/launch-audit.csv). Each row links to the original X post and the earliest sampled quote, if available. It lists the timestamp source, account image, sample size and verified quote count. The audit covers the published library. Quotes added in your browser stay in that tab.
+[Download the full launch audit](https://ethan-ab.github.io/first15/launch-audit.csv). Each row links to the original X post and the first and last sampled quotes, if available. It lists the media type, timestamp source, account image, sample size, verified quote count and longest gap between sampled quotes. The audit covers the published library. Quotes added in your browser stay in that tab.
 
 The launch time is the publication time of the linked X announcement. A product can ship on a different date. Each build derives UTC times from X post IDs and checks them against the saved original-post timestamps where available. Delays use whole seconds elapsed between the two millisecond timestamps. Open a post to see UTC and local time. If the first sample starts more than 25 minutes after the announcement, **Find earlier quotes** lets you look for missing posts.
 

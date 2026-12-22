@@ -93,13 +93,13 @@ test("a replay updates the map, activity feed and legend between quote events", 
   const play = element("#play"), track = element("#track input");
   check(15, 2);
   play.onclick();
-  check(0, 1);
-  for (let i = 0; i < 100; i++) tick();
-  check(3, 1);
+  check(0, 0);
+  for (let i = 0; i < 216; i++) tick();
+  check(9, 1);
   play.onclick();
   assert.equal(tick, null);
   element("#sort").onchange();
-  check(3, 1);
+  check(9, 1);
   track.value = 0;
   track.oninput();
   check(0, 0);
@@ -108,7 +108,7 @@ test("a replay updates the map, activity feed and legend between quote events", 
   check(15, 2);
   assert.equal(tick, null);
   play.onclick();
-  check(0, 1);
+  check(0, 0);
 });
 
 test("feed ordering keeps revealed accounts separate from time ranking", () => {

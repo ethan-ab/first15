@@ -441,6 +441,7 @@ function breakdown(item) {
  <h1>${escapeHtml(l.title)}</h1><p>${item.take ? escapeHtml(item.take) : summary}</p>
  ${quotes.length ? `<p class="context">${coverage.count} · ${coverage.late ? coverage.timing + ". Earlier activity unknown." : early + " in the first 25 minutes (" + earlyChecked + " verified)"}${disclosures ? " · " + disclosures + (disclosures === 1 ? " affiliation" : " affiliations") : ""}</p>` : ""}
  ${provenance || item.added ? `<p class="context">${[provenance, item.added && item.added + " verified in this tab"].filter(Boolean).join(" · ")}</p>` : ""}
+ ${!playable ? '<p class="context">No quote timeline available. This snapshot has no individual quote posts.</p>' : ""}
  <div class="links">${playable ? `<a class="boxed primary" href="#replay/${l.id}">${replayLabel}</a>` : ""}
  <button class="boxed ${playable ? "" : "primary"}" id="discover">${quotes.length ? "Find more quotes" : "Find who quoted this"}</button>
  <a href="${x}" ${external}>Original post ↗</a></div>
@@ -482,7 +483,7 @@ function route() {
   }
   const [, mode, id] = /^#(launch|replay)\/(\d+)$/.exec(location.hash) || [];
   const item = expanded.get(id) || gallery.find((s) => s.launch.id === id);
-  const autoplay = playOnArrival === location.hash || (!active && mode === "replay" && item?.reposters?.length);
+  const autoplay = playOnArrival === location.hash || (!active && mode === "replay");
   playOnArrival = "";
   const report =
     location.hash === "#local" ? localReport : mode === "replay" && item && (item.quotes.length || repostMix(item).count) ? item : null;
