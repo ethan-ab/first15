@@ -27,6 +27,8 @@ function checkedQuote(id, tweet, launch) {
       tweet.replying_to_status || tweet.retweet || tweet.reposted_by) return null;
   const elapsed = postMillis(id) - postMillis(launch.id);
   if (elapsed < 0 || tweet.created_timestamp !== Math.floor(postMillis(id) / 1000)) return null;
+  if (parent.created_timestamp != null && parent.created_timestamp !== Math.floor(postMillis(launch.id) / 1000))
+    return null;
   const proof = connection(tweet, organizationFor(launch));
   const avatar = /^https:\/\/pbs\.twimg\.com\/profile_images\/[\w/-]+\.(?:png|jpe?g)$/i.test(author.avatar_url)
     ? author.avatar_url : undefined;
@@ -41,6 +43,12 @@ function checkedQuote(id, tweet, launch) {
 export function directQuote(id, tweet, launch) {
   const quote = checkedQuote(id, tweet, launch);
   return quote && postMillis(id) - postMillis(launch.id) <= 1500000 ? quote : null;
+}
+
+// An extended search can improve an archive without extending playback.
+export function firstDayQuote(id, tweet, launch) {
+  const quote = checkedQuote(id, tweet, launch);
+  return quote && postMillis(id) - postMillis(launch.id) <= 86400000 ? quote : null;
 }
 
 export function mergeProofs({ launches, samples, early, archive }, responses) {

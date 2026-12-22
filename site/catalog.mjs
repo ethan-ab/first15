@@ -6,6 +6,7 @@ const recent = JSON.parse(readFileSync(new URL("./recent.json", import.meta.url)
 const samples = JSON.parse(readFileSync(new URL("./samples.json", import.meta.url), "utf8"));
 const early = JSON.parse(readFileSync(new URL("./early.json", import.meta.url), "utf8"));
 const accounts = JSON.parse(readFileSync(new URL("./reposters.json", import.meta.url), "utf8"));
+const reviews = JSON.parse(readFileSync(new URL("./video-review.json", import.meta.url), "utf8"));
 export const originals = JSON.parse(readFileSync(new URL("./originals.json", import.meta.url), "utf8"));
 for (const row of recent) {
   const { id, handle, name, title, views, likes, quoteCount, body = "", ...meta } = row;
@@ -28,6 +29,7 @@ for (const row of recent) {
 }
 for (const item of catalog) {
   const { id, handle } = item.launch;
+  if (reviews[id]) item.review = reviews[id];
   const source = originals[id];
   const posted = postMillis(id);
   if (source?.postedAt != null && source.postedAt !== Math.floor(posted / 1000))
@@ -43,11 +45,15 @@ for (const item of catalog) {
       return { handle, name };
     });
   }
-  const byId = new Map(item.quotes.map((q) => [q.id, q]));
+  const byId = new Map();
   item.checks = Object.create(null);
-  for (const { avatar, disclosure, bioChecked, parentCheck, ...q } of [...(samples[id] || []), ...(early[id] || [])]) {
+  for (const { parentCheck, checkedVia, ...quote } of item.quotes) {
+    if (parentCheck) item.checks[quote.id] = { parentCheck, checkedVia };
+    byId.set(quote.id, quote);
+  }
+  for (const { avatar, disclosure, bioChecked, parentCheck, checkedVia, ...q } of [...(samples[id] || []), ...(early[id] || [])]) {
     if (avatar && q.handle.toLowerCase() !== handle.toLowerCase()) item.avatars[q.handle] = avatar;
-    item.checks[q.id] = { disclosure, bioChecked, parentCheck };
+    item.checks[q.id] = { disclosure, bioChecked, parentCheck, checkedVia };
     byId.set(q.id, { ...q, quotedId: id });
   }
   // Keep the direct-post evidence independently of the 25 places on the map.
@@ -58,10 +64,11 @@ for (const item of catalog) {
   for (const quote of [...byId.values()].sort((a, b) => Number(BigInt(a.id) - BigInt(b.id)))) {
     const delay = elapsedSeconds(quote.id, id);
     if (delay < 0 || quote.quotedId !== id) throw Error("Invalid quote " + quote.id + " for " + id);
+    if (!["search", "matched"].includes(item.checks[quote.id]?.parentCheck))
+      throw Error("Unverified library quote " + quote.id + " for " + id);
     const handle = quote.handle.toLowerCase();
     if (handle === item.launch.handle.toLowerCase()) continue;
-    if (postMillis(quote.id) - posted <= 1500000 &&
-        ["search", "matched"].includes(item.checks[quote.id]?.parentCheck)) {
+    if (postMillis(quote.id) - posted <= 1500000) {
       item.verifiedEarly.push([quote.id, quote.handle]);
     }
     if (seen.has(handle) || seen.size === 25) continue;

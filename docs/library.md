@@ -2,7 +2,7 @@
 
 [Browse the library](https://ethan-ab.github.io/launchreplay/) · [CLI guide](cli.md)
 
-Explore 2,593 X launch posts from 1,687 accounts published September 21 through December 21, 2026. **All dates** includes 20 earlier launches. Search by company or handle and compare engagement per 10,000 views. Quote sorting includes only launches with published quote counts. Individual quote replays require direct post links.
+Explore 2,593 X launch posts published September 21 through December 21, 2026. **All dates** includes 20 earlier launches. Search by company or handle and compare engagement per 10,000 views. Quote sorting includes only launches with published quote counts. Individual quote replays require direct post links.
 
 ## Replay timing
 
@@ -12,7 +12,11 @@ The [December collection](https://ethan-ab.github.io/launchreplay/#december) inc
 
 ## Quotes and reposts
 
-**First 25m** shows up to 25 distinct quote authors found within 25 minutes of the announcement. The library checks both post IDs to the millisecond. **Full sample** includes any later posts and untimed repost accounts within the same 25 places. If the archive only has later quotes, the breakdown links to that sample and explains the gap. Neither view establishes the first 25 people on X.
+**First 25m** shows up to 25 distinct quote authors found within 25 minutes of the announcement. The library checks both post IDs to the millisecond. For reviewed videos, each quote also needs a verified direct reference to the launch. The **Archive** shows a static map that can include later posts and untimed repost accounts. A missing replay means we have no verified early quote. X’s overall count cannot tell us when those quotes appeared.
+
+The [missing early data filter](https://ethan-ab.github.io/launchreplay/#gaps) lists reviewed videos without an early replay. In the audit CSV, **searched** means the launch search reached an empty page or the launch time. **Earlier** means a follow-up search targeted the interval before the earliest sampled second. **Partial** means the search may have more pages. All three can miss private, deleted or unindexed posts.
+
+The video review compared original post IDs, publication times, authors and video attachments with public records from GetXAPI and FxTwitter. Unavailable originals are marked on the breakdown. Across the library we checked the quoted post ID, author and publication time of each stored quote and new candidate. We excluded replies, self-quotes, reposts and records we could not verify. A build check rejects missing video reviews and unverified quotes, including those outside the first 25 minutes.
 
 Open the verified quote count on a breakdown to see the individual X links in chronological order. This list includes repeat authors and posts beyond the 25 places on the map. For example, [Launchpoint](https://ethan-ab.github.io/launchreplay/#quotes/2133230697686978860) has 38 verified early posts from 37 creators. The map shows the first 25 distinct creators found. X’s overall count also includes later activity.
 
@@ -20,7 +24,7 @@ The map gives green quotes priority. Public repost accounts fill the remaining s
 
 Use [Repost accounts](https://ethan-ab.github.io/launchreplay/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Reported totals without profiles stay in the breakdown.
 
-The map and activity feed reveal blue profiles gradually in list order. Repost times are unknown, so this animation is illustrative. Selecting **All** shows the full sample. Only quotes contribute to the timeline, creator stats and replay CSV.
+The archive displays blue profiles together because repost times are unknown. Only quotes contribute to the timeline, creator stats and replay CSV.
 
 ## Find up to 25 early creators
 
@@ -51,7 +55,7 @@ We searched public X posts for launches whose samples started at least a day lat
 
 The replay tracks **quote posts**. Replies are a separate metric. The striped interval marks the time before the earliest sampled quote. A gap can mean missing data. Neither search nor a limited page of results establishes the first 25 creators on X. Reported totals can change and include posts outside the sample.
 
-**X search** identifies direct quotes found in the time window and verified via FxTwitter. **Cross-checked** means FxTwitter returned the same quote ID, quoted launch ID and creator handle as AnyAPI. **AnyAPI only** means the quote came from the provider's results without a separate match. We excluded conflicting results. Launch handles reflect the archive and can change. Post IDs identify the original launch.
+**X search** identifies direct quotes found in the time window. The library uses GetXAPI and FxTwitter to check post IDs, quoted launch IDs, authors and dates. **AnyAPI only** marks a provider result without a separate match. Reviewed video replays exclude unconfirmed references, replies, self-quotes and reposts. Handles can change. Post IDs identify the original launch.
 
 Open **Creators → Affiliations** in a replay to isolate public statements when available. Profiles come from [AnyAPI](https://getanyapi.com/api/twitter/profile) and FxTwitter. A missing portrait displays initials. Role descriptions reflect public statements at collection time and cannot establish employment on the launch date, payment or independence.
 

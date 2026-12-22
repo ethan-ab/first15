@@ -1,5 +1,6 @@
 import { postMillis, elapsedSeconds, launchQuotes } from "../lib/post-time.mjs";
 import { repostMix } from "../lib/reposts.mjs";
+import { isClip } from "../lib/media.mjs";
 
 const iso = (id) => new Date(postMillis(id)).toISOString();
 const link = (post) => "https://x.com/" + post.handle + "/status/" + post.id;
@@ -15,7 +16,8 @@ export function auditCatalog(catalog, originals) {
     "Media", "Last sampled post", "Last sampled UTC", "Last delay in seconds",
     "Longest gap between sampled quotes in seconds", "Verified within 25 minutes", "Later sampled quotes",
     "Last sample within 25 minutes UTC", "Funding announcement",
-    "Verified early posts before map limit", "Verified early authors before map limit", "Coverage",
+    "Verified early posts before map limit", "Verified early authors before map limit",
+    "Video source check", "Early X search", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
@@ -23,6 +25,9 @@ export function auditCatalog(catalog, originals) {
     const { launch, quotes, checks, avatars, bookmarks, capturedAt } = item;
     const mix = repostMix(item);
     const { id, handle } = launch;
+    if (isClip(item.video) && !item.video.includes("/tweet_video/") &&
+        (typeof item.review?.original !== "boolean" || !["searched", "earlier", "partial"].includes(item.review.search)))
+      throw Error("Missing video review for " + id);
     const source = originals[id];
     if (launches.has(id) || launch.createdAt !== iso(id) ||
         (source?.postedAt != null && source.postedAt !== Math.floor(postMillis(id) / 1000)))
@@ -44,7 +49,7 @@ export function auditCatalog(catalog, originals) {
       if (["matched", "search"].includes(checks?.[q.id]?.parentCheck)) {
         verified++;
         if (window.includes(q)) earlyVerified++;
-      }
+      } else throw Error("Unverified quote " + q.id + " on " + id);
     }
     const first = quotes[0];
     const last = quotes.at(-1);
@@ -68,6 +73,8 @@ export function auditCatalog(catalog, originals) {
       quotes.length > 1 ? longestGap : "",
       earlyVerified, quotes.length - early, early ? iso(window.at(-1).id) : "", item.funding ? "Yes" : "",
       evidence.length, authors.size,
+      item.review ? (item.review.original ? "Matched post and video" : "Original unavailable") : "",
+      item.review?.search ?? "",
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);
   }
