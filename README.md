@@ -4,7 +4,7 @@ See who quoted an X launch, what they wrote and how soon they posted. Compare la
 
 **[Browse the launch library](https://ethan-ab.github.io/first15/)** · [Replay Treg’s launch](https://ethan-ab.github.io/first15/#replay/2134967586010054736) · [Input format](docs/input.md)
 
-Explore 2,393 X launch posts from 1,580 accounts published September 21 through December 21, 2026. **All dates** includes 20 earlier launches. Search by company or handle and compare engagement per 10,000 views. Quote sorting includes only launches with published quote counts. Individual quote replays require direct post links.
+Explore 2,593 X launch posts from 1,687 accounts published September 21 through December 21, 2026. **All dates** includes 20 earlier launches. Search by company or handle and compare engagement per 10,000 views. Quote sorting includes only launches with published quote counts. Individual quote replays require direct post links.
 
 ![LaunchReplay launch library showing the original previews and engagement counts](docs/library.png)
 
@@ -12,9 +12,13 @@ Explore 2,393 X launch posts from 1,580 accounts published September 21 through 
 
 The clock and slider show elapsed time since the original X post. Playback speeds through gaps between sampled quotes. Use the arrows beside the quote count to step to the previous or next sampled time, or drag the slider to inspect any point. Quotes in the same second appear together. The replay ends at the last sampled quote. A gap means the sample contains no quotes for that interval. Other activity may be missing.
 
+The [December collection](https://ethan-ab.github.io/first15/#december) includes 496 launches. The [Funding filter](https://ethan-ab.github.io/first15/#funding) highlights 73 original announcements from companies and founders. Dates refer to publication on X. Amounts and stages reflect what the authors reported. Discovery sources include [Doomers](https://doomers.ai/launches/2026-12), [Launch Archive](https://launcharchive.ai/startup-launches/2026/december) and public X searches.
+
 ## Quotes and reposts
 
-The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/first15/#replay/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
+**First 25m** shows up to 25 distinct quote authors found within 25 minutes of the announcement. The library checks both post IDs to the millisecond. **Full sample** includes any later posts and untimed repost accounts within the same 25 places. If the archive only has later quotes, the breakdown links to that sample and explains the gap. Neither view establishes the first 25 people on X.
+
+The map gives green quotes priority. Public repost accounts fill the remaining spots in blue, up to 25 in total. [Launchdaykit](https://ethan-ab.github.io/first15/#sample/2115807019085287590) shows 10 sampled quotes and 15 of 30 reported reposts. Adding verified quotes reduces the number of reposts shown.
 
 Use [Repost accounts](https://ethan-ab.github.io/first15/#reposts) to find launches with public profiles sampled from X’s repost lists on December 21, 2026. Each list skips the launch author, sampled quote authors and duplicate handles. Reported totals without profiles stay in the breakdown.
 

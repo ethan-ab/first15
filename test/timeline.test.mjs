@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { catalog } from "../site/catalog.mjs";
+import { launchQuotes } from "../lib/post-time.mjs";
 import { repostMix, revealedReposts } from "../lib/reposts.mjs";
 
 const replayClock = vm.runInNewContext(
@@ -44,8 +45,32 @@ test("every launch reaches each recorded second at all playback speeds", () => {
   }
 });
 
-test("the Physical Intelligence gap can be crossed in a single step or 1.2 seconds", () => {
-  const { quotes } = catalog.find(s => s.launch.id === "2133217799464165405");
+test("the launch view never pads a sparse sample with later posts", () => {
+  for (const item of catalog) {
+    const origin = BigInt(item.launch.id) / 4194304n;
+    const expected = item.quotes.filter(q => BigInt(q.id) / 4194304n - origin <= 1500000n);
+    assert.deepEqual(launchQuotes(item), expected);
+  }
+  const launch = { id: "2133217799464165405" };
+  const quotes = [1500000n, 1500001n].map(ms => ({ handle: String(ms), id: String(BigInt(launch.id) + (ms << 22n)) }));
+  assert.deepEqual(launchQuotes({ launch, quotes }), [quotes[0]]);
+  const batch = ["A", "a", ...Array.from({ length: 28 }, (_, i) => String(i))].map((handle, i) => ({
+    handle, id: String(BigInt(launch.id) + (BigInt(i + 1) << 22n)),
+  }));
+  assert.deepEqual(launchQuotes({ launch, quotes: batch }), [batch[0], ...batch.slice(2, 26)]);
+});
+
+test("Physical Intelligence and Treg have 25 distinct early quote authors", () => {
+  for (const [id, end] of [["2133217799464165405", 885], ["2134967586010054736", 353]]) {
+    const item = catalog.find(s => s.launch.id === id);
+    const quotes = launchQuotes(item);
+    assert.equal(new Set(quotes.map(q => q.handle.toLowerCase())).size, 25);
+    assert.ok(quotes.every(q => q.delay <= end && ["matched", "search"].includes(item.checks[q.id].parentCheck)));
+  }
+});
+
+test("a long gap can be crossed in a single step or 1.2 seconds", () => {
+  const quotes = [116, 62037, 164544].map(delay => ({ delay }));
   const plan = replayClock(quotes);
   const cursor = 37 * 3600 + 2 * 60 + 12;
   assert.equal(plan.adjacent(cursor, -1), 62037);

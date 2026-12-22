@@ -1,4 +1,4 @@
-import { postMillis, elapsedSeconds } from "../lib/post-time.mjs";
+import { postMillis, elapsedSeconds, launchQuotes } from "../lib/post-time.mjs";
 import { repostMix } from "../lib/reposts.mjs";
 
 const iso = (id) => new Date(postMillis(id)).toISOString();
@@ -13,7 +13,8 @@ export function auditCatalog(catalog, originals) {
     "Earliest sampled post", "Earliest sampled UTC", "Delay in whole seconds",
     "Reported reposts", "Reposts shown", "Identified repost accounts",
     "Media", "Last sampled post", "Last sampled UTC", "Last delay in seconds",
-    "Longest gap between sampled quotes in seconds", "Coverage",
+    "Longest gap between sampled quotes in seconds", "Verified within 25 minutes", "Later sampled quotes",
+    "Last sample within 25 minutes UTC", "Funding announcement", "Coverage",
   ]];
   const launches = new Set();
   const posts = new Set();
@@ -28,7 +29,9 @@ export function auditCatalog(catalog, originals) {
     launches.add(id);
     let previous = postMillis(id);
     let verified = 0;
-    let early = 0;
+    const window = launchQuotes(item);
+    const early = window.length;
+    let earlyVerified = 0;
     let longestGap = 0;
     for (const q of quotes) {
       const time = postMillis(q.id);
@@ -37,8 +40,10 @@ export function auditCatalog(catalog, originals) {
       posts.add(q.id);
       if (q !== quotes[0]) longestGap = Math.max(longestGap, Math.floor((time - previous) / 1000));
       previous = time;
-      if (["matched", "search"].includes(checks?.[q.id]?.parentCheck)) verified++;
-      if (q.delay <= 1500) early++;
+      if (["matched", "search"].includes(checks?.[q.id]?.parentCheck)) {
+        verified++;
+        if (window.includes(q)) earlyVerified++;
+      }
     }
     const first = quotes[0];
     const last = quotes.at(-1);
@@ -51,6 +56,7 @@ export function auditCatalog(catalog, originals) {
       item.video?.includes("/tweet_video/") ? "GIF" : item.video ? "Video" : "No video file",
       last ? link(last) : "", last ? iso(last.id) : "", last?.delay ?? "",
       quotes.length > 1 ? longestGap : "",
+      earlyVerified, quotes.length - early, early ? iso(window.at(-1).id) : "", item.funding ? "Yes" : "",
       !first ? "No sample" : early ? "Early sample" : "Earlier activity unknown",
     ]);
   }
