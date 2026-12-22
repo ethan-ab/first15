@@ -1,7 +1,7 @@
 {
   "name": "launchreplay",
   "version": "0.3.0",
-  "homepage": "https://ethan-ab.github.io/launchreplay/",
+  "homepage": "https://launchreplay.vercel.app/",
   "repository": "github:ethan-ab/launchreplay",
   "bugs": "https://github.com/ethan-ab/launchreplay/issues",
   "description": "Replay and compare the public quote posts behind X launches, locally.",

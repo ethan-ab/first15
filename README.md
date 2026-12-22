@@ -5,17 +5,17 @@
 
 Replay the first minutes of a launch on X. See who quoted the announcement, read what they wrote, and compare launches to find creators who covered more than one.
 
-**[Browse the library](https://ethan-ab.github.io/launchreplay/)** · [Replay Treg’s launch](https://ethan-ab.github.io/launchreplay/#replay/2134967586010054736) · [Download the audit CSV](https://ethan-ab.github.io/launchreplay/launch-audit.csv)
+**[Browse the library](https://launchreplay.vercel.app/)** · [Replay Treg’s launch](https://launchreplay.vercel.app/#replay/2134967586010054736) · [Download the audit CSV](https://launchreplay.vercel.app/launch-audit.csv)
 
-[![LaunchReplay library with launch previews, date filters and engagement counts](docs/library.png)](https://ethan-ab.github.io/launchreplay/)
+[![LaunchReplay library with launch previews, date filters and engagement counts](docs/library.png)](https://launchreplay.vercel.app/)
 
 ## Try a replay
 
-Open the [sample replay](https://ethan-ab.github.io/launchreplay/#replay/2134967586010054736) and drag the timeline to the first two minutes. Select a portrait to read the quote, then open **Creators → Earliest** to see each account’s first sampled post.
+Open the [sample replay](https://launchreplay.vercel.app/#replay/2134967586010054736) and drag the timeline to the first two minutes. Select a portrait to read the quote, then open **Creators → Earliest** to see each account’s first sampled post.
 
 Library replays cover the first 25 quotes we found for a launch, one per creator, however long they took to appear. Open the quote count to see the posts behind the map. When there are fewer than 25, repost accounts fill the free spots in blue. X doesn’t publish repost times. If X reports fewer than 25 quotes and reposts in total, the replay shows what exists.
 
-The [missing early data filter](https://ethan-ab.github.io/launchreplay/#gaps) lists videos with no known quote in the first 25 minutes.
+The [missing early data filter](https://launchreplay.vercel.app/#gaps) lists videos with no known quote in the first 25 minutes.
 
 ## Run offline
 
@@ -45,7 +45,7 @@ node bin/launchreplay.mjs compare reports/launch.json reports/second.json > repo
 
 Local files stay on your device. [Fetching from X](docs/cli.md#fetch-from-x) requires an environment token and may incur charges. The [browser verifier](docs/library.md#find-up-to-25-early-creators) sends public post IDs to FxTwitter.
 
-Previously called **First15**. The `first15` CLI alias and existing browser storage keys still work. Update bookmarks to [the new library URL](https://ethan-ab.github.io/launchreplay/).
+Previously called **First15**. The `first15` CLI alias and existing browser storage keys still work. Update bookmarks to [the new library URL](https://launchreplay.vercel.app/).
 
 ## Documentation
 
